@@ -236,6 +236,11 @@ def main():
         ax[2].plot(lim, lim, "k--", lw=1)
         ax[2].set(xscale="log", yscale="log", xlim=lim, ylim=lim, xlabel="Katalog çapı (km)",
                   ylabel="Tahmin edilen çap (km)", title="Çap tahmini (eşleşen kraterler)")
+    from matplotlib.ticker import NullFormatter, ScalarFormatter
+    for a_ in ax[1:]:  # log eksenlerde ara etiketler üst üste biniyor; sadece ana etiketler
+        for axis in (a_.xaxis, a_.yaxis) if a_ is ax[2] else (a_.xaxis,):
+            axis.set_major_formatter(ScalarFormatter())
+            axis.set_minor_formatter(NullFormatter())
     fig.tight_layout()
     fig.savefig(out / "evaluation.png", dpi=130)
     print(f"Rapor: {out / 'report.json'}  |  grafik: {out / 'evaluation.png'}")
