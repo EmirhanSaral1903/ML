@@ -1,0 +1,20 @@
+{
+  "fp_total": 12,
+  "fp": {
+    "near_catalog_small": 9,
+    "near_catalog_diam": 3
+  },
+  "fn_total": 28,
+  "fn": {
+    "pred_below_thr": 10,
+    "no_pred": 8,
+    "pred_diam_mismatch": 7,
+    "large_gt": 3
+  },
+  "params": {
+    "near": 0.5,
+    "large_km": 16.0,
+    "thr": 0.565383791923523,
+    "min_diam_km": 1.5
+  }
+}
