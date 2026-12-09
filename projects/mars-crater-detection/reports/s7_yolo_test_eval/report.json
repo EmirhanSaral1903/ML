@@ -1,0 +1,67 @@
+{
+  "label": "YOLO",
+  "area_km2": 71881.03034242851,
+  "n_gt": 109,
+  "n_pred_total": 142,
+  "score_threshold": 0.565383791923523,
+  "tp": 81,
+  "fp": 12,
+  "fn": 28,
+  "precision": 0.8709677419354839,
+  "recall": 0.7431192660550459,
+  "f1": 0.801980198019802,
+  "ap": 0.7577354975472481,
+  "median_rel_diam_err": 0.006681315104343,
+  "median_abs_rel_diam_err": 0.03530499113706995,
+  "median_center_offset_over_D": 0.059157628792437446,
+  "per_bin": [
+    {
+      "bin": "[1.5, 3)",
+      "n_gt": 73,
+      "recall": 0.6575342465753424,
+      "n_pred": 59,
+      "precision": 0.7966101694915254
+    },
+    {
+      "bin": "[3, 5)",
+      "n_gt": 22,
+      "recall": 1.0,
+      "n_pred": 23,
+      "precision": 1.0
+    },
+    {
+      "bin": "[5, 10)",
+      "n_gt": 10,
+      "recall": 1.0,
+      "n_pred": 10,
+      "precision": 1.0
+    },
+    {
+      "bin": "[10, 20)",
+      "n_gt": 1,
+      "recall": 1.0,
+      "n_pred": 1,
+      "precision": 1.0
+    },
+    {
+      "bin": "[20, 50)",
+      "n_gt": 2,
+      "recall": 0.0,
+      "n_pred": 0,
+      "precision": null
+    },
+    {
+      "bin": "[50, 1e+09)",
+      "n_gt": 1,
+      "recall": 0.0,
+      "n_pred": 0,
+      "precision": null
+    }
+  ],
+  "params": {
+    "min_diam_km": 1.5,
+    "center_tol": 0.25,
+    "diam_tol": 0.25,
+    "split": "test"
+  }
+}
