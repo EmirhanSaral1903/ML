@@ -7,7 +7,17 @@ Projenin iki bileşeni, onu sıradan bir "YOLO ile nesne tespiti" alıştırmas�
 1. **Etiketler hazır alınmıyor, üretiliyor.** Bilimsel bir krater kataloğu (enlem, boylam, çap) rasterin kendi koordinat sistemine izdüşürülerek etiket elde ediliyor. Harita izdüşümünün getirdiği bozulma (equirectangular'da 1/cos φ yatay uzama) açıkça hesaba katılıyor.
 2. **Değerlendirme bilimsel bir çıktıya bağlanıyor.** mAP'nin yanında krater boyut–frekans dağılımı (SFD) katalogla karşılaştırılıyor. SFD, krater sayımıyla yüzey yaşı tahmininin temel girdisi.
 
-> **Durum:** Kod tamamlandı ve sentetik veriyle uçtan uca test edildi (bkz. [Doğrulama](#9-doğrulama-sentetik-veri-ile-test)). Gerçek THEMIS verisiyle eğitim **henüz yapılmadı**. [Sonuçlar](#10-sonuçlar) bölümü gerçek deney yapıldığında doldurulacak.
+> **Durum:** Gerçek veriyle ilk deney tamamlandı. Kullanılan veri USGS THEMIS Day IR kontrollü mozaiği ve Robbins kataloğu; eğitim bölgesi MC-22 Mare Tyrrhenum, ayrıca MC-12 Arabia'da bölgeler arası test yapıldı. Ayrıntılar: [Sonuçlar](#10-sonuçlar).
+>
+> **Özet** (≥1.5 km kraterler, sahne bazında krater eşleştirmesi, eşik doğrulamada seçildi):
+>
+> | Test | YOLO11n F1 / AP | Hough F1 / AP |
+> |---|---|---|
+> | MC-22, split seed 42 | 0.68 / 0.65 | 0.46 / 0.36 |
+> | MC-22, split seed 7 | 0.80 / 0.76 | 0.70 / 0.59 |
+> | MC-12 (eğitimde görülmemiş bölge) | 0.59 / 0.64 | 0.40 / 0.27 |
+>
+> YOLO her testte Hough'tan iyi. Çap tahmini hatası medyan %3. Gerçek yanlış pozitif çok az; recall'ı sınırlayan başlıca etkenler küçük kraterler, aşınmış kraterler ve farklı bölgede kayan skor kalibrasyonu.
 
 ---
 
@@ -75,10 +85,10 @@ Projedeki en önemli tasarım kararı bu. Etiket kaynağı bir katalog olduğu i
 | CTX | ~5 m/px | 1 km'den küçük binlerce krater görünür ama katalogda yok. **Tutarsız.** |
 | HiRISE | ~0.25–0.5 m/px | Aynı sorun, çok daha şiddetli. |
 
-Bu yüzden ilk sürümde **THEMIS + Robbins** kullanılıyor. Minimum etiket boyutu **15 px (≈ 1.5 km)** seçildi:
+Bu yüzden ilk sürümde **THEMIS + Robbins** kullanılıyor. Eğitim ve değerlendirme için iki farklı eşik var:
 
-- YOLO için 10 px'in altındaki nesneler zaten zor.
-- Böylece kataloğun ~1 km tamlık sınırının üstünde güvenli bir pay bırakılıyor.
+- **Eğitimde katalogdaki bütün kraterler (≥1 km ≈ 10 px) etiketlenir.** İlk denemede eşik 15 px idi. Etiket kontrolü, 1–1.5 km arasındaki kraterlerin görüntüde açıkça göründüğünü ama etiketsiz kaldığını gösterdi. Bu, modele görünen kraterleri "arka plan" olarak öğretmek demekti; eşik bu yüzden 10 px'e indirildi.
+- **Değerlendirme ≥1.5 km kraterlerde yapılır.** Kataloğun ~1 km tamlık sınırının üstünde güvenli bir pay bırakmak ve YOLO'nun zorlandığı ~10 px'lik nesneleri metriklerden ayırmak için.
 
 CTX'e geçmek istersen ya kendi etiketlemen gereken küçük bir bölge seçmelisin ya da daha küçük çaplara inen bölgesel bir katalog bulmalısın.
 
@@ -91,7 +101,9 @@ mars-crater-detection/
 ├── README.md                 # bu dosya
 ├── requirements.txt
 ├── run_pipeline.sh           # gerçek veri için tüm adımlar
+├── reports/                  # deney sonuçları (git'e GİRER): raporlar, grafikler, eğitim eğrileri
 ├── src/
+│   ├── download_data.py      # USGS'den mozaik kesiti + Robbins kataloğu indirir
 │   ├── common.py             # katalog okuma, izdüşüm (Projector), karo okuma, NMS
 │   ├── make_labels.py        # katalog -> YOLO karoları + etiketler
 │   ├── visualize_labels.py   # etiket kontrolü (eğitimden önce ZORUNLU)
@@ -100,7 +112,9 @@ mars-crater-detection/
 │   ├── hough_baseline.py     # klasik baseline
 │   ├── train.py              # YOLO eğitimi
 │   ├── infer_large.py        # YOLO ile sahne çıkarımı
-│   └── evaluate.py           # eşleştirme, metrikler, SFD
+│   ├── evaluate.py           # eşleştirme, metrikler, SFD
+│   ├── inspect_errors.py     # FP/FN örnek kırpıntıları
+│   └── error_breakdown.py    # FP/FN'lerin nedenlere göre sayısal dağılımı
 ├── tests/
 │   ├── make_synthetic.py     # yapay kraterli Mars GeoTIFF + katalog üretir
 │   ├── check_labels.py       # izdüşüm geometrisini sayısal olarak doğrular
@@ -112,7 +126,7 @@ mars-crater-detection/
 └── runs/                     # (git'e girmez) YOLO eğitim çıktıları ve ağırlıklar
 ```
 
-`data/`, `results/`, `runs/`, `*.tif` ve `*.pt` dosyaları `.gitignore` ile depo dışında tutulur. Veri ve ağırlıklar depoya konmaz; bu README nasıl yeniden üretileceklerini anlatır.
+`data/`, `results/`, `runs/`, `*.tif` ve `*.pt` dosyaları `.gitignore` ile depo dışında tutulur. Veri ve ağırlıklar depoya konmaz; bu README nasıl yeniden üretileceklerini anlatır. Raporlanan sonuçların kendisi (JSON raporlar, grafikler, eğitim eğrileri) `reports/` altında depoda tutulur.
 
 ---
 
@@ -186,8 +200,8 @@ Tüm adımları tek seferde çalıştırmak için `bash run_pipeline.sh` kullana
 ```bash
 python src/make_labels.py \
     --raster data/raw/themis_region.tif \
-    --catalog data/raw/RobbinsCraters_20121016.tsv \
-    --out data/processed --tile 640 --stride 512 --min-px 15
+    --catalog data/raw/robbins_region.csv \
+    --out data/processed --tile 640 --stride 512 --min-px 10
 ```
 
 Script şunları yapar:
@@ -206,6 +220,8 @@ Script şunları yapar:
 | `tiles.csv` | Karo indeksi: piksel konumu, merkez enlem/boylam, krater sayısı |
 | `craters_gt.csv` | Raster içindeki tüm kraterler, piksel kutularıyla. Değerlendirmede referans olarak kullanılır. |
 | `meta.json` | Germe değerleri, çözünürlük, gezegen yarıçapı, parametreler |
+
+`--min-px 10` (THEMIS'te ≈1 km) ile katalogdaki bütün kraterler etiketlenir. Değerlendirme yine ≥1.5 km için yapılır. Eşik 15 px olsaydı, 1–1.5 km arasındaki kraterler görüntüde göründüğü halde etiketsiz kalır ve modele "arka plan" olarak öğretilirdi.
 
 Script konsola CRS'i ve gezegen yarıçapını yazar. **Bunları kontrol et:** yarıçap ~3 396 190 m olmalı. Raster içinde 0 krater bulunursa sorun büyük ihtimalle boylam konvansiyonunda ya da CRS'tedir.
 
@@ -226,12 +242,12 @@ Model hatalı etiketleri hata vermeden öğrenir ve metrikler anlamsız olur. Bu
 ### Adım 3: Uzamsal bölme ([`split.py`](src/split.py))
 
 ```bash
-python src/split.py --data data/processed --block-px 5120 --ratios 0.7 0.15 0.15
+python src/split.py --data data/processed --block-px 2560 --ratios 0.7 0.15 0.15 --seed 42
 # ya da belirli bir bölgeyi test için ayır:
 python src/split.py --data data/processed --test-region <lon_min> <lon_max> <lat_min> <lat_max>
 ```
 
-Raster 5120×5120 px'lik bloklara bölünür. Her blok tek bir kümeye atanır; iki bloğa taşan karolar "buffer" olarak atılır. Neden böyle yapıldığı [7.4](#74-uzamsal-bölme-ve-veri-sızıntısı)'te anlatılıyor.
+Raster 2560×2560 px'lik bloklara bölünür (8 891 px'lik bölgede 16 blok). Her blok tek bir kümeye atanır; iki bloğa taşan karolar "buffer" olarak atılır. Neden böyle yapıldığı [7.4](#74-uzamsal-bölme-ve-veri-sızıntısı)'te anlatılıyor.
 
 Çıktılar:
 - `yolo/{train,val,test}/{images,labels}/`: orijinal dosyalara sembolik bağlantı. Windows'ta `--copy` kullan.
@@ -244,18 +260,21 @@ Konsoldaki özet tabloda her kümenin karo ve krater sayısı görünür. Bir k�
 
 ```bash
 python src/hough_baseline.py --raster data/raw/themis_region.tif --meta data/processed/meta.json \
-    --out results/hough_preds.csv --split-csv data/processed/split.csv --split test
+    --out results/hough_preds.csv --split-csv data/processed/split.csv --split test \
+    --min-r 5 --max-r 80 --param1 650 --param2 15
 ```
 
-`--min-r`, `--max-r`, `--param2` parametrelerini **validation** kümesinde ayarla, teste dokunma. Daha sonra aynı ayarla test kümesinde bir kez çalıştır.
+Parametreler **validation** kümesinde seçilir, test kümesine dokunulmaz. Ardından seçilen ayar test kümesinde bir kez çalıştırılır. Bu deneyde 24 ayar denendi ([`reports/tuning/hough_val_grid.txt`](reports/tuning/hough_val_grid.txt)). En iyi sonucu yüksek Canny eşikleri verdi (param1 = 650); yani sadece keskin kenarlar kullanıldığında daha iyi sonuç alındı. `--split-csv` verildiğinde tarama sadece o kümenin karolarında yapılır.
 
 ### Adım 5: YOLO eğitimi ([`train.py`](src/train.py))
 
 ```bash
-python src/train.py --data data/processed/yolo/data.yaml --model yolo11s.pt --epochs 100 --device 0
+python src/train.py --data data/processed/yolo/data.yaml --model yolo11n.pt --epochs 80 --patience 20 \
+    --batch 8 --device cpu --name yolo11n_mc22
 ```
 
-- Ağırlıklar ve eğitim grafikleri `runs/crater/baseline/` altına yazılır. En iyi model: `weights/best.pt`.
+- Bu deneyde GPU yoktu. 4 çekirdekli CPU'da bir epoch ~0.5–1 dakika sürdü; her iki koşu da epoch 69'da erken durdu (en iyi model: epoch 49). Toplam süre 36–46 dakika. GPU varsa `yolo11s.pt` ile denemek mantıklı.
+- Ağırlıklar ve eğitim grafikleri `runs/crater/<name>/` altına yazılır. En iyi model: `weights/best.pt`.
 - Eğitim bitince model test kümesinde otomatik olarak değerlendirilir ve karo bazında mAP50 / mAP50-95 yazdırılır.
 - Augmentasyon ayarlarının gerekçesi [7.5](#75-yolo-eğitim-ayarları)'te.
 
@@ -263,8 +282,8 @@ python src/train.py --data data/processed/yolo/data.yaml --model yolo11s.pt --ep
 
 ```bash
 python src/infer_large.py --raster data/raw/themis_region.tif \
-    --weights runs/crater/baseline/weights/best.pt --meta data/processed/meta.json \
-    --out results/yolo_preds.csv --split-csv data/processed/split.csv --split test --device 0
+    --weights runs/crater/yolo11n_mc22/weights/best.pt --meta data/processed/meta.json \
+    --out results/yolo_preds.csv --split-csv data/processed/split.csv --split test --device cpu
 ```
 
 Karo bazında mAP, büyük bir sahnede gerçekte ne olacağını göstermez. Bu script tüm test alanını örtüşmeli karolarla tarar, kesik tespitleri eler, global NMS uygular ve her tespiti enlem/boylam/çapa çevirir (bkz. [7.6](#76-büyük-sahnede-çıkarım)).
@@ -281,11 +300,27 @@ python src/evaluate.py --pred results/yolo_preds.csv --gt data/processed/craters
 
 Aynı komutu `results/hough_preds.csv` için `--label Hough` ile de çalıştır.
 
+**Skor eşiği:** Raporlanacak eşik önce validation kümesinde seçilir: komutu `--split val` ile, `--score-thr` vermeden çalıştır; F1'i en yüksek yapan eşik `report.json` içindeki `score_threshold` alanına yazılır. Sonra test kümesinde `--score-thr <bu değer>` ile çalıştır. Bu deneydeki bütün sonuçlar böyle üretildi.
+
 | Çıktı | İçerik |
 |---|---|
 | `report.json` | P, R, F1, AP, eşik, TP/FP/FN, çap aralığına göre recall/precision, çap ve merkez hataları |
 | `matches.csv` | Her tespitin eşleştiği katalog krateri (−1 = yanlış pozitif) |
 | `evaluation.png` | PR eğrisi, kümülatif SFD (katalog ve model), tahmin–katalog çap saçılım grafiği |
+| `gt_matches.csv` | Değerlendirme alanındaki katalog kraterleri; `detected = False` olanlar kaçırılanlar (FN) |
+
+### Adım 8: Hata analizi ([`inspect_errors.py`](src/inspect_errors.py), [`error_breakdown.py`](src/error_breakdown.py))
+
+```bash
+python src/inspect_errors.py --eval results/yolo_eval --raster data/raw/themis_region.tif \
+    --meta data/processed/meta.json --n 18 --out results/yolo_eval/errors
+python src/error_breakdown.py --eval results/yolo_eval --gt-all data/processed/craters_gt.csv \
+    --preds-all results/yolo_preds.csv --width 8891 --height 8891
+```
+
+`inspect_errors.py` rastgele FP ve FN örneklerinden kırpıntılar çizer. `error_breakdown.py` ise her hatayı nedenine göre sınıflandırır:
+- **FP için:** yakında eşiğin altında kalan bir katalog krateri mi var, çap toleransı mı aşılmış, raster kenarı mı, yoksa yakında hiç katalog krateri yok mu?
+- **FN için:** tespit eşiğin altında mı kalmış, çap tutmamış mı, hiç tespit yok mu, yoksa krater tarama kapsamından büyük mü?
 
 ---
 
@@ -346,7 +381,7 @@ Karolar rastgele bölünseydi:
 
 Sonuç: test metriği iyimser olur. Bu, uzaktan algılama ML çalışmalarında çok yaygın ve kolay fark edilen bir hata.
 
-`split.py` raster'i bloklara böler, her bloğu tek bir kümeye atar ve **iki bloğa taşan karoları atar**. Böylece farklı kümelerdeki karolar tek bir piksel bile paylaşmaz. Bunun bedeli bir miktar veri kaybı: sentetik testte 36 karodan 11'i atıldı. `--block-px` büyüdükçe bu oran azalır, ama küme sayısı az olur ve oranlar hedeften sapar. Gerçek bir bölge için 5120 px (THEMIS'te ≈ 512 km) makul bir başlangıç noktası.
+`split.py` raster'i bloklara böler, her bloğu tek bir kümeye atar ve **iki bloğa taşan karoları atar**. Böylece farklı kümelerdeki karolar tek bir piksel bile paylaşmaz. Bunun bedeli bir miktar veri kaybı: sentetik testte 36 karodan 11'i atıldı. `--block-px` büyüdükçe bu oran azalır, ama küme sayısı az olur ve oranlar hedeften sapar. Bu deneyde 8 891 px'lik bölge için 2560 px (≈ 256 km) kullanıldı: 16 blok, 324 karonun 99'u tampon olarak atıldı.
 
 Daha güçlü bir test için `--test-region` ile jeolojik olarak farklı bir bölge teste ayrılabilir.
 
@@ -383,7 +418,7 @@ Model boyutu için `yolo11n` (hızlı) ve `yolo11s` (önerilen başlangıç) iyi
 - Equirectangular uzamayı telafi etmek için görüntü yatayda `cos φ` ile sıkıştırılır (φ = sahne merkez enlemi). Bu yaklaşım dar enlem bantlarında geçerli.
 - OpenCV, Hough tepe değerini döndürmez. Bu yüzden her daire, çevresi boyunca Canny kenarlarıyla örtüşen noktaların oranıyla (0–1) puanlanır. Bu sayede PR eğrisi çıkarılabilir.
 
-Hough'un THEMIS'te iyi çalışması beklenmiyor. Kraterler net kenar halkası olan daireler değil; gölgeli çanaklar, aşınmış kenarlar ve üst üste binmiş yapılar. Baseline'ın amacı karşılaştırma noktası sağlamak.
+Başlangıçta Hough'un THEMIS'te zayıf kalacağını tahmin etmiştim, çünkü kraterler net kenar halkası olan daireler değil; gölgeli çanaklar, aşınmış kenarlar ve üst üste binmiş yapılar. Sonuç kısmen farklı çıktı. Canny eşiği yüksek tutulup sadece keskin kenarlar kullanıldığında, Hough MC-22'deki taze ve keskin kenarlı kraterlerde makul çalışıyor. Aşınmış kraterlerin yoğun olduğu MC-12'de ise belirgin şekilde düşüyor (bkz. [Bölüm 10](#10-sonuçlar)).
 
 ---
 
@@ -454,32 +489,121 @@ YOLO kısmı da aynı sentetik veriyle CPU'da 3 epoch eğitilip `infer_large.py`
 
 ## 10. Sonuçlar
 
-*Gerçek THEMIS verisiyle deney yapıldığında doldurulacak.* Önerilen tablo:
+Tüm sayılar `reports/` altındaki `report.json` dosyalarından alındı. Ortak kurallar:
+- Değerlendirme sahne bazında yapıldı: büyük sahne tarandı, tespitler enlem/boylam/çapa çevrilip katalogla küre üzerinde eşleştirildi.
+- Sadece ≥1.5 km çaplı kraterler değerlendirildi.
+- Eşleştirme toleransları: merkez 0.25·D, çap 0.25·D.
+- **Skor eşiği validation kümesinde seçildi, test kümesinde değiştirilmedi.**
 
-**Bölge:** … (lon … – …, lat … – …) · **Test alanı:** … km² · **Katalog (D ≥ 1.5 km, test):** … krater
-**Eşleştirme toleransları:** merkez 0.25·D, çap 0.25·D · **Eşik:** validation'da seçildi
+### 10.1 Deney düzeni
 
-| Yöntem | P | R | F1 | AP | Recall 1.5–3 km | Recall 3–10 km | Recall > 10 km | Medyan çap hatası |
-|---|---|---|---|---|---|---|---|---|
-| Hough | | | | | | | | |
-| YOLO11s | | | | | | | | |
+| | |
+|---|---|
+| Eğitim bölgesi | MC-22 Mare Tyrrhenum, 100–115° D, 13–28° G; 8 891 × 8 891 px, 100 m/px |
+| Etiketler | Robbins kataloğu, ≥1 km (`--min-px 10`); 324 karo, 4 526 etiket (örtüşme nedeniyle bazı kraterler birden fazla karoda) |
+| Bölme | 2560 px bloklar; train 152 / val 37 / test 36 karo, 99 tampon karo atıldı. İki farklı seed (42 ve 7). |
+| Model | YOLO11n (COCO ön-eğitimli), 640 px, batch 8, en fazla 80 epoch, erken durdurma sabrı 20; sadece CPU |
+| Baseline | OpenCV Hough. Validation'da 24 ayar denendi; seçilen: param1=650, param2=15, r=5–80 px |
+| Bölgeler arası test | MC-12 Arabia, 15–30° D, 5–20° K. Model ve eşik hiç değiştirilmedi. 1 914 krater (≥1.5 km). |
 
-Tabloya eklenecekler:
-- `results/*_eval/evaluation.png` grafikleri,
-- başarılı ve başarısız tespitlerden örnek karolar,
-- **başarısız denemeler ve nedenleri.**
+### 10.2 Ana sonuçlar
 
----
+| Test kümesi | Krater (≥1.5 km) | Yöntem | Eşik | Precision | Recall | F1 | AP |
+|---|---|---|---|---|---|---|---|
+| MC-22 test, seed 42 (73 bin km²) | 119 | **YOLO11n** | 0.59 | 0.85 | 0.57 | **0.68** | **0.65** |
+| | | Hough | 0.38 | 0.50 | 0.43 | 0.46 | 0.36 |
+| MC-22 test, seed 7 (72 bin km²) | 109 | **YOLO11n** | 0.57 | 0.87 | 0.74 | **0.80** | **0.76** |
+| | | Hough | 0.46 | 0.87 | 0.59 | 0.70 | 0.59 |
+| MC-12, tüm bölge (770 bin km²) | 1 914 | **YOLO11n** | 0.59 | 0.96 | 0.43 | **0.59** | **0.64** |
+| | | Hough | 0.38 | 0.92 | 0.26 | 0.40 | 0.27 |
+
+Çap aralığına göre recall (YOLO11n):
+
+| Çap (km) | MC-22 s42 | MC-22 s7 | MC-12 |
+|---|---|---|---|
+| 1.5–3 | 0.55 (n=82) | 0.66 (n=73) | 0.30 (n=1158) |
+| 3–5 | 0.82 (n=17) | 1.00 (n=22) | 0.78 (n=275) |
+| 5–10 | 0.60 (n=10) | 1.00 (n=10) | 0.65 (n=236) |
+| 10–20 | 0.75 (n=4) | 1.00 (n=1) | 0.55 (n=131) |
+| ≥20 | 0.00 (n=6) | 0.00 (n=3) | 0.18 (n=114) |
+
+Çap ve konum doğruluğu (eşleşen kraterlerde, YOLO11n):
+
+| | MC-22 s42 | MC-22 s7 | MC-12 |
+|---|---|---|---|
+| Medyan göreli çap hatası (işaretli) | +1.1 % | +0.7 % | 0.0 % |
+| Medyan mutlak göreli çap hatası | 2.9 % | 3.5 % | 3.3 % |
+| Medyan merkez kayması / D | 0.06 | 0.06 | 0.08 |
+
+Grafikler (PR eğrisi, SFD, çap saçılımı):
+- MC-22 s42: [YOLO](reports/s42_yolo_test_eval/evaluation.png), [Hough](reports/s42_hough_test_eval/evaluation.png)
+- MC-22 s7: [YOLO](reports/s7_yolo_test_eval/evaluation.png), [Hough](reports/s7_hough_test_eval/evaluation.png)
+- MC-12: [YOLO](reports/mc12_yolo_eval/evaluation.png), [Hough](reports/mc12_hough_eval/evaluation.png)
+- Eğitim eğrileri: [seed 42](reports/training/yolo11n_mc22/results.png), [seed 7](reports/training/yolo11n_mc22_s7/results.png)
+
+![MC-22 seed 7, YOLO11n](reports/s7_yolo_test_eval/evaluation.png)
+![MC-12, YOLO11n](reports/mc12_yolo_eval/evaluation.png)
+
+### 10.3 Yorum
+
+**1. YOLO, Hough'tan her testte iyi; fark aşınmış kraterlerde büyüyor.**
+- MC-22'de F1 farkı 0.10–0.22.
+- MC-12'de fark F1'de 0.19, AP'de 0.37.
+- Hough'un MC-12'de 10–20 km kraterlerdeki recall'ı 0.07, YOLO'nunki 0.55. Hough keskin kenar gerektiriyor; Arabia'nın aşınmış, tabanı dolmuş kraterlerinde bu kenar yok.
+
+**2. Split seed'ine bağlı fark büyük.** YOLO'nun F1'i seed 42'de 0.68, seed 7'de 0.80. Test kümeleri yalnızca ~110 krater içeriyor ve iki seed'in test karolarının sadece 12/36'sı ortak. Bu ölçekte tek bir koşudan "F1 = 0.80" diye rapor vermek yanıltıcı olur. Doğru ifade: "MC-22'de F1 0.68–0.80 aralığında; iki koşu, belirsizlik büyük."
+
+**3. Hough'un validation → test düşüşü, küçük doğrulama kümesinde aşırı ayarlamayı gösteriyor.** Seed 42'de validation F1 = 0.76 idi, testte 0.46'ya düştü. 24 ayar arasından seçim yalnızca 89 kraterlik bir doğrulama kümesine göre yapıldı. YOLO'da da validation–test farkı var (karo bazında mAP50 0.86'dan 0.68'e), ama daha küçük.
+
+**4. Gerçek yanlış pozitif çok az; raporlanan precision olduğundan düşük.** [`error_breakdown.py`](src/error_breakdown.py) sonuçları ([`reports/errors/`](reports/errors/)):
+
+| FP nedeni | MC-22 s42 | MC-22 s7 | MC-12 |
+|---|---|---|---|
+| Yakında çapı < 1.5 km olan bir katalog krateri var (eşik sınırı) | 7 | 9 | 7 |
+| Yakında ≥ 1.5 km bir katalog krateri var, ama çap/konum toleransı aşılmış | 2 | 3 | 25 |
+| Raster kenarında kesik krater | 2 | 0 | 3 |
+| **Yakında hiç katalog krateri yok** | **1** | **0** | **3** |
+| Toplam FP | 12 | 12 | 38 |
+
+FP'lerin %90'dan fazlası katalogdaki bir kraterin üstünde. Örnek kırpıntılarda ([MC-22 FP](reports/errors/mc22_s42_fp_samples.png)) bunların çoğu açıkça görünen, taze kraterler. Sorun, eşiğin iki tarafa ayrı ayrı uygulanması: katalogda 1.4 km olan bir kraterin çapı 1.6 km tahmin edilirse, tespit filtreden geçer ama katalog krateri geçmez ve sonuç FP sayılır.
+
+**5. Recall'ı sınırlayan başlıca etken farklı bölgede kayan skor kalibrasyonu.**
+
+| FN nedeni | MC-22 s42 | MC-22 s7 | MC-12 |
+|---|---|---|---|
+| Tespit var ama skoru eşiğin altında | 24 | 10 | **668** |
+| Tespit var ama çap/konum toleransı aşılmış | 8 | 7 | 34 |
+| Hiç tespit yok | 12 | 8 | 289 |
+| ≥16 km (tarama ayarlarının kapsamı dışında) | 7 | 3 | 110 |
+| Toplam FN | 51 | 28 | 1 101 |
+
+MC-12'de kaçırılan kraterlerin %61'ini model aslında bulmuş, ama skorları MC-22'de seçilen 0.59 eşiğinin altında kalmış. Eşiği 0.30'a indirmek MC-12'de F1'i 0.59'dan 0.71'e çıkarıyor (recall 0.43'ten 0.61'e). Aynı eşik MC-22'de sonucu belirgin şekilde değiştirmiyor: seed 42'de 0.68'den 0.71'e çıkıyor, seed 7'de 0.80'den 0.77'ye düşüyor. Yani eşik eğitim bölgesinde makul, ama model yeni bir yüzey tipinde daha az emin. Pratikte iki seçenek var: farklı bölgeler için daha düşük bir eşik kullanmak ya da az sayıda etiketle eşiği bölgeye göre yeniden ayarlamak. Not: 0.277'lik "oracle" eşik MC-12 test verisinin kendisinde seçildi, bu yüzden iyimser bir üst sınır ([rapor](reports/mc12_yolo_eval_oracle/report.json)).
+
+Kaçırılan örnekler ([MC-22](reports/errors/mc22_s42_fn_samples.png), [MC-12](reports/errors/mc12_fn_samples.png)) üç gruba ayrılıyor:
+- açıkça görünen ama düşük skor almış küçük kraterler,
+- çok aşınmış, kenarı neredeyse görünmeyen "hayalet" kraterler,
+- 16 km'den büyük kraterler.
+
+**6. Boyut–frekans dağılımı.**
+- MC-22'de (seed 7) YOLO'nun SFD'si 1.5–6 km aralığında katalog eğrisini yakından izliyor. Daha büyük çaplarda örnek sayısı çok az.
+- MC-12'de model SFD'si her çapta katalogun yaklaşık yarısında kalıyor (recall ≈ 0.4) ve 20 km üstünde kesiliyor. Bu haliyle model, farklı bir bölgede **mutlak** krater yoğunluğu ve dolayısıyla yaş tahmini için kullanılamaz. Eğitim bölgesine benzer yüzeylerde kullanım daha makul.
+
+**7. Çap tahmini iyi.** Eşleşen kraterlerde medyan mutlak çap hatası %3 civarında ve sistematik sapma yok (işaretli medyan hata −%0.3 ile +%1.1 arası). Bu, 100 m/px çözünürlükte 1.5 km'lik bir kraterde yaklaşık 0.5 piksellik hata demek.
 
 ## 11. Bilinen sınırlamalar
 
-- **Katalog bir "gerçek" değil, bir referans.** Robbins kataloğu elle oluşturuldu; aşınmış ve belirsiz kraterlerde tutarsızlıklar olabilir. Modelin bulduğu bazı "yanlış pozitifler" aslında katalogda eksik kalmış gerçek kraterler olabilir. Bunu ölçmek için rastgele FP örneklerini gözle incelemek gerekir.
-- **Kutu dairesel olmayan şekilleri temsil etmiyor.** Eksen hizalı kutu, dairesel bir nesne için ideal temsil değil. Eliptik ve üst üste binmiş kraterlerde çap tahmini bozulur.
-- **Hough'un aspect düzeltmesi tek bir enlem kullanıyor.** Geniş enlem aralığı kaplayan sahnelerde düzeltme kenarlarda yanlış olur. YOLO tarafı bundan etkilenmez, çünkü etiketler krater bazında doğru uzamayla üretiliyor.
-- **Büyük kraterler.** 160 px örtüşme ile ~16 km'den büyük kraterler sahne çıkarımında kaybolabilir (bkz. [7.6](#76-büyük-sahnede-çıkarım)). Ayrıca 640 px karoya sığmayan (> 64 km) kraterler bu kurulumla tespit edilemez.
-- **Çap sınırında kenar etkisi.** `--min-diam-km` hem katalog hem tespitlere ayrı ayrı uygulanıyor. Gerçek çapı 1.55 km olup 1.45 km tahmin edilen bir krater FN sayılır. Sınırdaki birkaç kraterin etkisi küçük, ama sıfır değil.
-- **Uzamsal bölme veri kaybettiriyor.** Tampon karolar atılıyor.
-- **Mozaik artefaktları.** THEMIS mozaiğinde dikiş izleri ve farklı yerel saatlerde çekilmiş görüntülerden gelen aydınlatma farkları var. Model bu artefaktları krater sanabilir.
+- **Test kümeleri küçük.** MC-22'deki her test kümesinde ~110 krater var ve sonuçlar seed'e göre belirgin şekilde oynuyor (F1 0.68–0.80). İki koşu, belirsizliği nicel olarak vermeye yetmiyor. Güven aralığı için daha fazla seed ya da daha büyük bir bölge gerekiyor.
+- **Hough ayarı küçük bir doğrulama kümesinde yapıldı.** 24 ayar, 89 krater üzerinde karşılaştırıldı. Validation'dan teste düşüş (F1 0.76 → 0.46) bu seçimin gürültüye uyduğunu gösteriyor.
+- **Katalog bir "gerçek" değil, bir referans.** Robbins kataloğu elle oluşturuldu; aşınmış kraterlerde çap ve konum belirsizliği yüksek. Hata analizi, FP'lerin çoğunun katalogdaki bir kraterin üzerinde olduğunu gösterdi. Bunlar eşik ve tolerans sınırı nedeniyle FP sayılıyor, gerçek hata değil.
+- **Çap eşiği iki tarafa ayrı uygulanıyor.** `--min-diam-km` katalog ve tespitlere ayrı ayrı uygulanıyor. Katalogda 1.4 km olan bir krater 1.6 km tahmin edilirse FP sayılıyor; tersi olursa FN. Daha adil bir yöntem: eşleştirmeyi eşiksiz yapmak, eşiği sonra katalog çapına uygulamak. Henüz uygulanmadı.
+- **1 km altındaki kraterler etiketsiz.** THEMIS'te 0.5–1 km arası kraterler görülebiliyor ama katalogda yok. Eğitimde bunlar "arka plan" olarak öğretiliyor.
+- **Skor kalibrasyonu bölgeye bağlı.** MC-22'de seçilen eşik MC-12'de recall'ı belirgin şekilde düşürüyor (bkz. 10.3, madde 5).
+- **Büyük kraterler.** 160 px örtüşme ile ~16 km'den büyük kraterler sahne taramasında kaybolabiliyor (bkz. [7.6](#76-büyük-sahnede-çıkarım)). Testlerde ≥20 km kraterlerde recall 0–0.2. 640 px karoya sığmayan kraterler (> 64 km) bu kurulumla tespit edilemiyor.
+- **Kutu dairesel nesneler için ideal temsil değil.** Eliptik ve üst üste binmiş kraterlerde çap tahmini bozulur.
+- **Hough'un en-boy düzeltmesi tek bir enlem kullanıyor.** Sahne merkezinin enlemi kullanılıyor; 15°'lik bölgelerde hata küçük, geniş enlem aralıklarında artar.
+- **Sadece CPU, sadece YOLO11n.** Daha büyük modeller ve daha uzun eğitim denenmedi. Bu sonuçlar bir üst sınır değil, bir başlangıç noktası.
+- **Uzamsal bölme veri kaybettiriyor.** 324 karonun 99'u tampon olarak atıldı.
+- **Mozaik artefaktları.** THEMIS mozaiğinde dikiş izleri ve farklı yerel saatlerden gelen aydınlatma farkları var.
 
 ---
 
@@ -487,13 +611,15 @@ Tabloya eklenecekler:
 
 Öncelik sırasıyla:
 
-1. Gerçek veriyle ilk deneyi tamamla ve [Bölüm 10](#10-sonuçlar)'u doldur.
-2. Eşik ve Hough parametrelerini validation kümesinde seç; teste sadece bir kez dokun.
-3. Yanlış pozitif ve yanlış negatiflerden örnekleri gözle incele ve hata türlerini sınıflandır: aşınmış krater, ikincil krater, mozaik dikişi, yanlış çap, vb.
-4. Yüksek enlemler: her karoyu merkezine göre yerel bir izdüşüme (örneğin ortografik ya da stereografik) yeniden örnekleyerek kraterleri tekrar daireselleştir. `Projector` sınıfı izdüşümden bağımsız yazıldığı için etiket tarafı değişmeden çalışır.
-5. Karşılaştırma için ikinci bir yöntem: DeepMoon (Silburt et al., 2019) yaklaşımındaki gibi U-Net ile krater kenarı halkalarını segmente edip şablon eşleştirmesi yapmak.
-6. Görüntüye ek kanal olarak DEM (MOLA ya da HRSC) eklemek. Kraterler topografik çukurlar; yükseklik bilgisi aydınlatmadan bağımsız ek sinyal sağlar.
-7. Homojen bir jeolojik birimde model SFD'si ile CraterStats üzerinden model yaşı hesaplayıp katalogdan elde edilen yaşla karşılaştırmak.
+1. **Eşleştirmeyi eşiksiz yapmak.** Önce bütün tespitleri bütün katalog kraterleriyle eşleştir, sonra ≥1.5 km eşiğini katalog çapına uygula. Bu, sınır etkisinden kaynaklanan sahte FP'leri ortadan kaldırır.
+2. **Daha fazla eğitim verisi ve seed.** Bölgeyi büyütmek (ör. MC-22'nin tamamı) ve en az 3–5 seed ile koşmak, böylece ortalama ± standart sapma raporlanabilir.
+3. **Bölgeler arası eğitim.** Farklı yüzey tiplerinden (Arabia, Hesperia, Noachis) karışık veriyle eğitip bölgeler arası skor kaymasının azalıp azalmadığını ölçmek.
+4. **Büyük kraterler için ikinci bir geçiş.** Görüntüyü 2–4 kat küçültüp aynı modelle ikinci bir tarama yapmak ve iki geçişi birleştirmek.
+5. **GPU ile daha büyük model.** `yolo11s` / `yolo11m` ve daha yüksek giriş çözünürlüğü (küçük kraterler için).
+6. **Ek kanal olarak DEM.** MOLA ya da HRSC topografyası; kraterler topografik çukurlar, yükseklik bilgisi aydınlatmadan bağımsız ek sinyal sağlar.
+7. **Yüksek enlemler.** Karoları yerel izdüşüme (ortografik/stereografik) yeniden örneklemek. `Projector` izdüşümden bağımsız yazıldığı için etiket tarafı değişmeden çalışır.
+8. **Alternatif yöntem.** DeepMoon (Silburt et al., 2019) tarzı U-Net + halka şablon eşleştirmesi ile karşılaştırma.
+9. **Yaş tahmini.** Homojen bir jeolojik birimde model SFD'si ile CraterStats üzerinden model yaşı hesaplayıp katalogdan elde edilen yaşla karşılaştırmak.
 
 ---
 

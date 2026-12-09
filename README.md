@@ -6,7 +6,7 @@ Makine öğrenmesi çalışmalarım: temel algoritmaların sıfırdan uygulamala
 
 | Proje | Konu | Durum |
 |---|---|---|
-| [Mars Krater Tespiti](projects/mars-crater-detection/) | THEMIS IR mozaiği + Robbins krater kataloğu ile YOLO tabanlı krater tespiti; izdüşüm farkındalıklı etiket üretimi, uzamsal doğrulama, boyut–frekans dağılımı analizi | Kod tamamlandı ve sentetik veriyle test edildi; gerçek veriyle deney bekliyor |
+| [Mars Krater Tespiti](projects/mars-crater-detection/) | THEMIS IR mozaiği + Robbins krater kataloğu ile YOLO tabanlı krater tespiti; izdüşüm farkındalıklı etiket üretimi, uzamsal doğrulama, boyut–frekans dağılımı analizi | MC-22 Mare Tyrrhenum'da eğitildi; YOLO11n F1 0.68–0.80 (Hough 0.46–0.70); MC-12 Arabia'da bölgeler arası test F1 0.59 |
 
 ## Depo yapısı
 
