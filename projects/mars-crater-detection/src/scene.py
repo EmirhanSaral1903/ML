@@ -21,8 +21,12 @@ Detector = Callable[[np.ndarray], tuple[np.ndarray, np.ndarray]]
 def detect_scene(raster: str, detector: Detector, tile: int = 640, overlap: int = 160,
                  stretch: tuple[float, float] | None = None, iou: float = 0.5,
                  edge_margin: int = 2, max_nodata: float = 0.5,
-                 window: tuple[int, int, int, int] | None = None) -> pd.DataFrame:
-    """Sahnenin tamamında (ya da `window` = (row0, col0, row1, col1) alt bölgesinde) tespit yapar.
+                 regions: list[tuple[int, int, int, int]] | None = None) -> pd.DataFrame:
+    """Sahnenin tamamında ya da `regions` listesindeki dikdörtgenlerde tespit yapar.
+
+    regions: (row0, col0, row1, col1) piksel dikdörtgenleri, ör. test kümesindeki
+    karolar. Sadece bunlarla kesişen tarama karoları işlenir ve sadece merkezi
+    bunlardan birinin içine düşen tespitler döndürülür.
 
     Kenar kuralı: karo kenarına `edge_margin` pikselden yakın kutular atılır
     (raster kenarındaki karolar hariç). Kesik kraterler böylece elenir; aynı
@@ -37,10 +41,10 @@ def detect_scene(raster: str, detector: Detector, tile: int = 640, overlap: int 
         proj = Projector(src)
         lo, hi = stretch if stretch is not None else global_stretch(src)
         for r0, c0, win in iter_windows(src, tile, stride):
-            if window is not None:
-                wr0, wc0, wr1, wc1 = window
-                if r0 + tile <= wr0 or r0 >= wr1 or c0 + tile <= wc0 or c0 >= wc1:
-                    continue
+            if regions is not None and not any(
+                    r0 < wr1 and r0 + tile > wr0 and c0 < wc1 and c0 + tile > wc0
+                    for wr0, wc0, wr1, wc1 in regions):
+                continue
             img, nod = read_tile_uint8(src, win, lo, hi)
             if nod > max_nodata:
                 continue
@@ -73,7 +77,9 @@ def detect_scene(raster: str, detector: Detector, tile: int = 640, overlap: int 
     df = pd.DataFrame({"lon": lon, "lat": lat, "diam_km": diam, "score": scores,
                        "cx": (boxes[:, 0] + boxes[:, 2]) / 2, "cy": (boxes[:, 1] + boxes[:, 3]) / 2,
                        "x1": boxes[:, 0], "y1": boxes[:, 1], "x2": boxes[:, 2], "y2": boxes[:, 3]})
-    if window is not None:
-        wr0, wc0, wr1, wc1 = window
-        df = df[df["cx"].between(wc0, wc1) & df["cy"].between(wr0, wr1)]
+    if regions is not None:
+        inside = np.zeros(len(df), bool)
+        for wr0, wc0, wr1, wc1 in regions:
+            inside |= (df["cx"].between(wc0, wc1) & df["cy"].between(wr0, wr1)).to_numpy()
+        df = df[inside]
     return df.sort_values("score", ascending=False).reset_index(drop=True)

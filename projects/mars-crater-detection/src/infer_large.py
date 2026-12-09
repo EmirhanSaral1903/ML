@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 
 from common import load_json
-from hough_baseline import split_window
+from hough_baseline import split_regions
 from scene import detect_scene
 
 
@@ -56,9 +56,9 @@ def main():
                           device=args.device, verbose=False, max_det=1000)[0]
         return r.boxes.xyxy.cpu().numpy(), r.boxes.conf.cpu().numpy()
 
-    window = split_window(args.split_csv, args.split) if args.split_csv else None
+    regions = split_regions(args.split_csv, args.split) if args.split_csv else None
     df = detect_scene(args.raster, detect, tile=args.tile, overlap=args.overlap,
-                      stretch=stretch, iou=args.iou, window=window)
+                      stretch=stretch, iou=args.iou, regions=regions)
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(args.out, index=False)
     print(f"{len(df):,} tespit -> {args.out}")

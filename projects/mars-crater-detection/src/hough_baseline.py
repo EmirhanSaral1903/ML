@@ -77,14 +77,14 @@ def make_detector(args, aspect: float):
     return detect
 
 
-def split_window(split_csv: str, split: str):
+def split_regions(split_csv: str, split: str):
+    """split.csv'deki belirli bir kümenin karolarını (row0, col0, row1, col1) listesi olarak döndürür."""
     import pandas as pd
     s = pd.read_csv(split_csv)
     s = s[s["split"] == split]
     if s.empty:
         raise ValueError(f"'{split}' kümesinde karo yok")
-    return (int(s["row0"].min()), int(s["col0"].min()),
-            int((s["row0"] + s["size"]).max()), int((s["col0"] + s["size"]).max()))
+    return [(int(r), int(c), int(r + n), int(c + n)) for r, c, n in zip(s["row0"], s["col0"], s["size"])]
 
 
 def main():
@@ -99,9 +99,9 @@ def main():
     aspect = 1.0 if args.no_aspect_correct else float(np.cos(np.radians(lat_c)))
     print(f"Sahne merkezi enlemi {float(lat_c):.2f}°, yatay sıkıştırma oranı {aspect:.3f}")
 
-    window = split_window(args.split_csv, args.split) if args.split_csv else None
+    regions = split_regions(args.split_csv, args.split) if args.split_csv else None
     df = detect_scene(args.raster, make_detector(args, aspect), tile=args.tile, overlap=args.overlap,
-                      stretch=stretch, iou=0.3, window=window)
+                      stretch=stretch, iou=0.3, regions=regions)
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(args.out, index=False)
     print(f"{len(df):,} tespit -> {args.out}")

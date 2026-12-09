@@ -201,7 +201,9 @@ def main():
                   params=dict(min_diam_km=args.min_diam_km, center_tol=args.center_tol, diam_tol=args.diam_tol,
                               split=args.split if args.split_csv else "all"))
     save_json(report, out / "report.json")
-    pred.assign(matched_gt=m, tp=is_tp).to_csv(out / "matches.csv", index=False)
+    # selected = seçilen eşiğin üstünde; FP = selected & ~tp
+    pred.assign(matched_gt=m, tp=is_tp, selected=sel).to_csv(out / "matches.csv", index=False)
+    gt.assign(detected=gt_matched).to_csv(out / "gt_matches.csv", index=False)  # FN = ~detected
 
     print(f"Eşik {thr:.3f}: P={P:.3f} R={R:.3f} F1={F1:.3f}  (TP {tp}, FP {fp}, FN {fn})  AP={ap:.3f}")
     print(pd.DataFrame(per_bin).to_string(index=False))
