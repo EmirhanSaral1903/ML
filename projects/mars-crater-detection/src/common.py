@@ -180,7 +180,11 @@ def global_stretch(src, p_lo: float = 1.0, p_hi: float = 99.0, max_side: int = 4
 def read_tile_uint8(src, window, lo: float, hi: float):
     """Karoyu okur, 0-255'e gerer. Dönüş: (uint8 görüntü, nodata oranı)."""
     arr = src.read(1, window=window, masked=True, boundless=False)
-    data = arr.filled(np.nan).astype(np.float32) if np.ma.isMaskedArray(arr) else arr.astype(np.float32)
+    if np.ma.isMaskedArray(arr):
+        # Önce float'a çevir: tamsayı (ör. uint8) diziler NaN ile doldurulamaz
+        data = arr.astype(np.float32).filled(np.nan)
+    else:
+        data = arr.astype(np.float32)
     invalid = ~np.isfinite(data)
     nodata_frac = float(invalid.mean())
     data[invalid] = lo

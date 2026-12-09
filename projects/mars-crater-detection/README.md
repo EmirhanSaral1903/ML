@@ -137,52 +137,43 @@ GPU yoksa Kaggle Notebooks ya da Google Colab'ın ücretsiz GPU'su YOLO11n/s eğ
 
 ## 5. Veri
 
-### 5.1 Krater kataloğu: Robbins & Hynek (2012)
-
-- İçerik: Mars'ta çapı ≥ 1 km olan yaklaşık 384 bin krater. Her biri için merkez koordinatları, çap ve morfoloji bilgisi var.
-- Nereden: USGS Astrogeology Science Center (Astropedia) ve NASA PDS üzerinden dağıtılıyor. Astropedia'da "Robbins Mars crater database" diye aratabilirsin. Doğrudan link vermiyorum, çünkü bu portallardaki adresler zaman zaman değişiyor.
-- Kullanılan kolonlar (varsayılan):
-
-| Kolon | Anlamı |
-|---|---|
-| `LATITUDE_CIRCLE_IMAGE` | Kenar noktalarına oturtulan dairenin merkez enlemi (°) |
-| `LONGITUDE_CIRCLE_IMAGE` | Merkez boylamı (°). 0–360 ya da −180–180 olabilir; kod otomatik normalize eder. |
-| `DIAM_CIRCLE_IMAGE` | Çap (km) |
-
-İndirdiğin dosyada kolon adları farklıysa `--lat-col`, `--lon-col`, `--diam-col` parametrelerini kullan. Ayırıcı (virgül/tab) otomatik algılanır.
-
-### 5.2 Görüntü: THEMIS Day IR global mozaiği (~100 m/px)
-
-- Mars Odyssey uydusundaki THEMIS aletinin gündüz termal kızılötesi görüntülerinden üretilmiş global mozaik (Edwards et al., 2011).
-- Nereden: USGS Astropedia'da "THEMIS Day IR global mosaic 100m" diye aratabilirsin. Global dosya çok büyük; sadece çalışacağın bölgeyi kesip kullan.
-
-Bölge kesmek için GDAL'ı kullanabilirsin (koordinatlar rasterin CRS birimindedir, genelde metre):
+Veri, [`download_data.py`](src/download_data.py) ile USGS Astrogeology sunucularından otomatik olarak indirilir:
 
 ```bash
-# Önce CRS'i ve sınırları gör
-gdalinfo themis_global.tif | head -40
-# Ardından bölgeyi kes: -projwin <ulx> <uly> <lrx> <lry>
-gdal_translate -projwin <ulx> <uly> <lrx> <lry> themis_global.tif data/raw/themis_region.tif
+python src/download_data.py --quad mc22_mare_tyrrhenum_dir --bbox 100 -28 115 -13 --out data/raw
 ```
 
-Equirectangular (lat_ts=0) bir rasterde derece → metre dönüşümü: `x = R·λ`, `y = R·φ`, burada `R = 3 396 190 m` ve λ, φ radyan cinsinden. Örneğin 1° ≈ 59 274 m.
+| Çıktı | İçerik |
+|---|---|
+| `data/raw/themis_region.tif` | Bölge kesiti, 8-bit GeoTIFF |
+| `data/raw/robbins_region.csv` | Katalog. Bbox her yönde 1° genişletilerek indirilir, böylece kenardaki büyük kraterler de dahil olur. |
+| `data/raw/download_info.json` | Kaynak URL'ler, bbox, kayıt sayısı, indirme zamanı |
 
-### 5.3 Bölge seçimi
+Bu deneyde indirme ~1 dakika sürdü: mozaik kesiti 54 MB, katalog 3 543 kayıt.
 
-İlk sürüm için **±30° enlem bandında** bir bölge öneriyorum:
+### 5.1 Görüntü: USGS THEMIS Day IR kontrollü mozaikleri
 
-- 30°'de yatay uzama 1/cos 30° ≈ 1.15. Kod bunu düzeltiyor, ama piksel başına düşen doğu–batı yer çözünürlüğü yine de enleme göre değişiyor. Bandı dar tutmak bu değişkenliği sınırlıyor.
-- Eğitim bölgesinde hem yoğun kraterli eski yaylalar hem de az kraterli ovalar olmalı. Aksi halde model "her yer krater" ya da "hiçbir yer krater değil" önyargısı öğrenir.
-- Test için jeolojik olarak farklı bir bölge ayırmak modelin genelleşip genelleşmediğini gösterir. Örnek: genç volkanik yüzeyli Athabasca Valles (yaklaşık 10° K). Bkz. `split.py --test-region`.
+- **Kaynak:** STAC koleksiyonu [`mo_themis_controlled_mosaics`](https://stac.astrogeology.usgs.gov/api/collections/mo_themis_controlled_mosaics) ([açıklama](https://stac.astrogeology.usgs.gov/docs/data/mars/themis_controlled_mosaics/)).
+- **Kapsam:** Mars dörtgenlerine (MC-01…MC-30) göre bölünmüş mozaikler. Adı `…_dir` ile bitenler gündüz IR, `…_nir` ile bitenler gece IR.
+- **Geometri:** Mozaikler fotogrametrik olarak kontrol edilmiş, yani bir kontrol ağına oturtulmuş. Görüntüler arasındaki kayıt hataları düzeltilmiş durumda.
+- **Format:** Cloud-Optimized GeoTIFF; 8-bit, nodata = 0, 100 m/px.
+- **CRS:** `+proj=eqc +lat_ts=0 +lon_0=0 +R=3396190` (IAU_2015:49910, Mars küresi üzerinde equirectangular). Kodun varsaydığı izdüşüm bu.
+- **İndirme:** Dosyalar COG olduğu için script sadece istenen pencereyi HTTP range istekleriyle okuyor. MC-22'nin tamamı 440 MB, kullanılan 15°×15°'lik kesit 54 MB.
 
-Daha yüksek enlemler (örneğin Hellas, ~42° G) ikinci aşamaya bırakıldı; bkz. [Bölüm 12](#12-sonraki-adımlar).
+### 5.2 Krater kataloğu: Robbins & Hynek (2012)
 
-Dosyaları şu adlarla koy (ya da `run_pipeline.sh` içindeki yolları değiştir):
+- **Kaynak:** USGS'nin OGC API – Features servisi, [`robbinsv1`](https://astrogeology.usgs.gov/pygeoapi/collections/mars/robbinsv1) koleksiyonu.
+- **Sorgu:** Bbox ile yapılıyor, sayfalama 5 000 kayıt.
+- **Kullanılan alanlar:** `lat`, `lon_e` (doğu boylamı) ve `diamkm`. Script bunları Robbins'in orijinal kolon adlarına (`LATITUDE_CIRCLE_IMAGE` vb.) çevirerek yazıyor.
+- **Not:** Sunucu Python'un varsayılan `User-Agent` başlığını HTTP 403 ile reddediyor. Script bu yüzden genel bir istemci adı gönderiyor.
 
-```
-data/raw/themis_region.tif
-data/raw/RobbinsCraters_20121016.tsv
-```
+### 5.3 Bölge: MC-22 Mare Tyrrhenum, 100–115° D, 13–28° G
+
+- **Enlem bandı:** ±30° içinde. Yatay uzama 1/cos φ en fazla 1.13 (28°'de).
+- **Jeoloji:** Bölge, Hesperia Planum'u (Hesperian yaşlı, kırışık sırtlı volkanik ovalar), Tyrrhena Patera volkanını ve çevresindeki Noachian yaylalarını kapsıyor. Bu karışım modele kraterli ve az kraterli yüzeyleri birlikte gösteriyor. Görüntüdeki kanal ve vadi kenarları ile kırışık sırtlar (wrinkle ridges) yanlış pozitif kaynağı olabilir.
+- **Boyut:** 8 891 × 8 891 px, yaklaşık 790 bin km². Merkezi rasterin içinde kalan 2 657 krater var; bunların 1 103'ünün çapı ≥ 1.5 km.
+
+Etiket kontrol görüntüsü (Adım 2) kutuların kraterlerle hizalı olduğunu gösterdi. Bu, Robbins kataloğu ile USGS kontrollü mozaiğinin bu bölgede aynı koordinat çerçevesinde olduğunu doğruluyor. Gözle fark edilebilir sistematik bir kayma yok; kontrol 100 m/px çözünürlüğünde, yani birkaç piksel hassasiyetinde yapıldı.
 
 ---
 
