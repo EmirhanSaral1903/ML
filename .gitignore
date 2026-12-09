@@ -1,0 +1,56 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.python-version
+
+# ---- Jupyter ----
+.ipynb_checkpoints/
+
+# ---- Secrets ----
+.env
+*.env
+credentials*.json
+
+# ---- Data (büyük dosyalar depoya girmez; README'de indirme adımı var) ----
+data/
+datasets/
+*.tif
+*.tiff
+*.TIF
+*.IMG
+*.img
+*.jp2
+*.cub
+*.vrt
+*.zip
+*.tar
+*.tar.gz
+*.h5
+*.hdf
+*.nc
+
+# ---- Model ağırlıkları ve deney çıktıları ----
+runs/
+outputs/
+wandb/
+mlruns/
+*.pt
+*.pth
+*.onnx
+*.ckpt
+*.safetensors
+*.weights
+
+# ---- OS / editor ----
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# ---- Proje çıktıları ----
+results/
+*.cache
