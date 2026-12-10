@@ -44,7 +44,9 @@ def _ctx():
     return ssl.create_default_context(cafile=cafile) if cafile else ssl.create_default_context()
 
 
-def _get(url, headers, retries=5):
+def _get(url, headers, retries=8):
+    """Zenodo istek sınırı aşılınca 429 döner: Retry-After kadar (yoksa artan sürede) bekleyip tekrar dener."""
+    import urllib.error
     for i in range(retries):
         try:
             req = urllib.request.Request(url, headers={**UA, **headers})
@@ -53,8 +55,13 @@ def _get(url, headers, retries=5):
         except Exception as e:
             if i == retries - 1:
                 raise
-            time.sleep(2 ** i * 2)
-            print(f"  [tekrar {i + 1}] {e}", file=sys.stderr)
+            wait = 2 ** i * 2
+            if isinstance(e, urllib.error.HTTPError) and e.code == 429:
+                ra = e.headers.get("Retry-After")
+                wait = max(float(ra) if ra and ra.replace(".", "", 1).isdigit() else 30.0, wait) + random.random() * 5
+            if i >= 1:
+                print(f"  [tekrar {i + 1}, {wait:.0f} s] {e}", file=sys.stderr)
+            time.sleep(wait)
 
 
 class HTTPRangeFile(io.RawIOBase):
@@ -139,7 +146,8 @@ def main():
     p.add_argument("--out", required=True, help="Çıktı klasörü; içinde msl/ncam/... yapısı oluşur")
     p.add_argument("--limit", type=int, default=None, help="Küçük alt küme: N eğitim etiketi")
     p.add_argument("--seed", type=int, default=0)
-    p.add_argument("--workers", type=int, default=16, help="Paralel indirme sayısı")
+    p.add_argument("--workers", type=int, default=4,
+                   help="Paralel indirme sayısı. Zenodo çok paralel isteği 429 ile reddeder; 4 üstü önerilmez")
     p.add_argument("--url", default=URL)
     a = p.parse_args()
 
