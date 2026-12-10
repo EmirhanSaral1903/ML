@@ -7,6 +7,7 @@ Makine öğrenmesi çalışmalarım: temel algoritmaların sıfırdan uygulamala
 | Proje | Konu | Durum |
 |---|---|---|
 | [Mars Krater Tespiti](projects/mars-crater-detection/) | THEMIS IR mozaiği + Robbins krater kataloğu ile YOLO tabanlı krater tespiti; izdüşüm farkındalıklı etiket üretimi, uzamsal doğrulama, boyut–frekans dağılımı analizi | MC-22 Mare Tyrrhenum'da eğitildi; YOLO11n F1 0.68–0.80 (Hough 0.46–0.70); MC-12 Arabia'da bölgeler arası test F1 0.59 |
+| [Mars Rover Zemin Segmentasyonu](projects/mars-terrain-segmentation/) | AI4Mars (Curiosity Navcam) ile toprak / ana kaya / kum / büyük kaya semantik segmentasyonu; sol'e göre gruplu doğrulama, Random Forest baseline'a karşı U-Net, uzman etiketli testte mIoU | Kod ve Colab not defteri hazır, CPU smoke test geçti; GPU eğitimi bekleniyor |
 
 ## Depo yapısı
 
