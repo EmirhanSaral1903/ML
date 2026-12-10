@@ -31,12 +31,20 @@ from dataset import load_for_eval  # noqa: E402
 
 
 @torch.no_grad()
-def predict(model, x, out_hw, tta: bool):
+def predict_logits(model, x, out_hw, tta: bool):
+    """(C, H, W) logit, orijinal çözünürlüğe bilineer büyütülmüş."""
     logits = model(x)
     if tta:
         logits = (logits + torch.flip(model(torch.flip(x, dims=[3])), dims=[3])) / 2
-    logits = F.interpolate(logits.float(), size=out_hw, mode="bilinear", align_corners=False)
-    return logits.argmax(1)[0].cpu().numpy().astype(np.uint8)
+    return F.interpolate(logits.float(), size=out_hw, mode="bilinear", align_corners=False)[0]
+
+
+def predict(model, x, out_hw, tta: bool, bias=None):
+    """bias: sınıf başına logit'e eklenecek sabitler (tune_bias.py ile doğrulamada seçilir)."""
+    lg = predict_logits(model, x, out_hw, tta)
+    if bias is not None:
+        lg = lg + torch.as_tensor(bias, dtype=lg.dtype, device=lg.device)[:, None, None]
+    return lg.argmax(0).cpu().numpy().astype(np.uint8)
 
 
 def plot_confusion(cm, title, path):
@@ -78,8 +86,14 @@ def main():
     p.add_argument("--tta", action="store_true", help="Yatay çevirme ile test-zamanı augmentasyonu")
     p.add_argument("--n-samples", type=int, default=6)
     p.add_argument("--limit", type=int, default=None)
+    p.add_argument("--bias-json", help="tune_bias.py çıktısı (bias.json): sınıf logit kaydırmaları")
     p.add_argument("--device", default=None)
     a = p.parse_args()
+    bias = None
+    if a.bias_json:
+        from common import load_json
+        bias = load_json(a.bias_json)["bias"]
+        print("logit kaydırma:", bias)
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     device = torch.device(a.device or ("cuda" if torch.cuda.is_available() else "cpu"))
 
@@ -111,7 +125,7 @@ def main():
             gt = load_label(Path(r.label))
             if model is not None:
                 x, gray = load_for_eval(r.image, size, mean, std)
-                pr = predict(model, x.to(device), gt.shape, a.tta)
+                pr = predict(model, x.to(device), gt.shape, a.tta, bias)
             else:
                 from PIL import Image
                 gray = np.asarray(Image.open(r.image).convert("L"))
@@ -130,7 +144,7 @@ def main():
         plot_confusion(cm, f"{s} (satır normalize)", out / f"confusion_{s}.png")
         if samples:
             plot_samples(samples, out / f"samples_{s}.png", s)
-    save_json(dict(results=results, ckpt=a.ckpt, pred_dir=a.pred_dir, tta=a.tta), out / "metrics.json")
+    save_json(dict(results=results, ckpt=a.ckpt, pred_dir=a.pred_dir, tta=a.tta, bias=bias), out / "metrics.json")
     print(f"Kaydedildi: {out / 'metrics.json'}")
 
 
