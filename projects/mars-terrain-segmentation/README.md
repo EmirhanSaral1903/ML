@@ -12,7 +12,7 @@ Curiosity (MSL) rover'ının Navcam görüntülerinde her pikseli dört zemin s�
 > | U-Net R34 | 0.669 | 0.916 | 0.802 | 0.855 | 0.102 |
 > | U-Net R34 + büyük kaya logit kaydırması (doğrulamada seçildi) | **0.674** | 0.916 | 0.808 | 0.856 | 0.114 |
 >
-> U-Net, Random Forest'tan mIoU'da +0.30 iyi. Toprak, ana kaya ve kumda IoU 0.80–0.92. Büyük kayada model başarısız (IoU ~0.11). Gerçek büyük kayaların yarısından fazlası bulunuyor, ama bu sınıf için verilen tahminlerin çoğu, uzmanların ana kaya ya da toprak dediği piksellere düşüyor. Doğrulamada işe yarayan kalibrasyon testte bunu çözmüyor.
+> U-Net, Random Forest'tan mIoU'da +0.30 iyi. Toprak, ana kaya ve kumda IoU 0.80–0.92. Büyük kayada model başarısız (IoU ~0.11). Gerçek büyük kayaların yarısından fazlası bulunuyor, ama bu sınıf için verilen tahminlerin %89'u yanlış. Bu yanlış tahminlerin çoğu, uzmanların ana kaya dediği piksellere düşüyor. Hata, uzmanların da daha az uzlaştığı bölgelerde yoğunlaşıyor ([9.4](#94-büyük-kaya-hatası-nereden-geliyor)). Doğrulamada işe yarayan kalibrasyon testte bunu çözmüyor.
 
 ---
 
@@ -52,14 +52,15 @@ Metrik olarak **mIoU** (sınıf başına kesişim/birleşim oranlarının ortala
 Kendi incelemem (400 eğitim + 99 test görüntüsü üzerinde):
 
 - **Örtüşme:** Eğitim ve test kümesinde ortak görüntü yok. Görüntü adındaki uzay aracı saatinden türetilen gün grupları da ortak değil: eğitimde 1 447 gün, testte 48 gün var.
-- **Sınıf dağılımı:** Aşağıdaki tablo etiketli piksellerin sınıflara göre oranını verir.
+- **Sınıf dağılımı:** Aşağıdaki tablo etiketli piksellerin sınıflara göre oranını verir. Doğrulama ve test satırları tam kümelerin değerlendirme sonuçlarından hesaplandı. Eğitim satırı 500 görüntülük örneklemden alındı.
 
-  | Küme | Toprak | Ana kaya | Kum | Büyük kaya | Etiketsiz piksel |
-  |---|---:|---:|---:|---:|---:|
-  | Eğitim | 0.37 | 0.51 | 0.11 | 0.007 | 0.45 |
-  | Test min1 | 0.57 | 0.23 | 0.20 | 0.003 | 0.39 |
+  | Küme | Toprak | Ana kaya | Kum | Büyük kaya |
+  |---|---:|---:|---:|---:|
+  | Eğitim (kitle) | 0.37 | 0.51 | 0.11 | 0.0077 |
+  | Doğrulama (kitle, 1 731 görüntü) | 0.305 | 0.570 | 0.119 | 0.0059 |
+  | Test min1 (uzman, 322 görüntü) | 0.459 | 0.309 | 0.231 | 0.0020 |
 
-- **Dağılım farkı:** Test kümesinde kum oranı eğitim kümesinin yaklaşık iki katı, ana kaya oranı ise yarısı. Doğrulama skoru (kitle etiketli) ile test skoru (uzman etiketli) bu yüzden farklı çıkabilir.
+- **Dağılım farkı:** Testte kum oranı doğrulamanın yaklaşık iki katı, ana kaya oranı yaklaşık yarısı. Büyük kaya ise testte üç kat daha nadir. Doğrulama skoru (kitle etiketli) ile test skoru (uzman etiketli) bu yüzden farklı çıkıyor; bkz. [9.4](#94-büyük-kaya-hatası-nereden-geliyor).
 
 **Seçici indirme.** `download_ai4mars.py` 16 GB'lık zip'in tamamını indirmez:
 
@@ -154,7 +155,7 @@ Derin modelin katkısını ölçebilmek için basit bir karşılaştırma noktas
 | Optimizasyon | AdamW, lr 3e-4, ısınma + kosinüs azalma, karışık hassasiyet (AMP) | |
 | Augmentasyon | Rastgele kırpma (alanın %40–100'ü), yatay çevirme, parlaklık/kontrast/gama | Dikey çevirme ve döndürme yok: Navcam yere bakar ve ufuk/mesafe yönü anlam taşır. |
 | Model seçimi | Doğrulama mIoU'su en yüksek epoch | |
-| Son işlem | Büyük kaya logit'ine sabit b ≤ 0 eklenmesi; b doğrulamada seçilir | Ağırlıklı kayıp çıktıları kabaca log(ağırlık) kadar kaydırır. Bu adım precision–recall dengesini geri almayı dener. Bkz. [9.3](#93-büyük-kaya-logit-kaydırması). |
+| Son işlem | Büyük kaya logit'ine sabit b ≤ 0 eklenmesi; b doğrulamada seçilir | Ağırlıklı kayıp çıktıları kabaca log(ağırlık) kadar kaydırır. Bu adım precision–recall dengesini geri almayı dener. Bkz. [9.5](#95-büyük-kaya-logit-kaydırması). |
 
 ## 7. Değerlendirme
 
@@ -188,15 +189,17 @@ Yapılan ek kontroller:
 
 ## 9. Sonuçlar
 
-Tüm sayılar 1024 px'de ve yatay çevirme TTA'sıyla hesaplandı. Ham tablo: [`reports/results.csv`](reports/results.csv).
+Tüm sayılar 1024 px'de ve yatay çevirme TTA'sıyla hesaplandı (RF için TTA yok).
 
-**Değerlerin kaynağı:**
-- Sayılar Colab'daki `evaluate.py` ve `tune_bias.py` çıktılarından alındı.
-- Eğitim eğrisi, karışıklık matrisi ve örnek görseli Colab çıktısının ekran görüntüleri.
-- Logit kaydırması grafiği, tarama tablosundan yeniden çizildi.
-- Colab'daki `metrics.json` dosyaları depoya alınmadı. Bu yüzden testte sınıf başına precision değerleri ve min2/min3 karışıklık matrisleri burada yok.
+**Kaynak dosyalar** (`reports/` altında):
+- `*/metrics.json`: sınıf başına IoU, precision ve recall, karışıklık matrisleri.
+- `unet_r34/log.csv`: eğitim kaydı.
+- `unet_r34_bias/bias_sweep.csv`: logit kaydırması taraması.
+- `comparison.md`: özet tablo.
 
-### 9.1 Ana tablo
+Bu dosyalar Colab'daki çıktılardan aktarıldı. Aktarımı doğrulamak için her mIoU, karışıklık matrislerinden yeniden hesaplandı; hepsi Colab değerleriyle birebir aynı çıktı. Grafikler bu dosyalardan yeniden çizildi. Tek istisna örnek tahmin görseli; o, Colab çıktısının ekran görüntüsü.
+
+### 9.1 Ana tablo (IoU)
 
 | Model | Küme | n | mIoU | Piksel doğr. | Toprak | Ana kaya | Kum | Büyük kaya |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
@@ -213,66 +216,113 @@ Tüm sayılar 1024 px'de ve yatay çevirme TTA'sıyla hesaplandı. Ham tablo: [`
 | U-Net R34, b = −1.75 | test min3 | 322 | 0.834 | 0.983 | 0.983 | 0.934 | 0.966 | 0.451 |
 | U-Net R34, b = −1.75 | val | 1731 | 0.848 | 0.976 | 0.954 | 0.966 | 0.919 | 0.555 |
 
-Ana sonuç **test min1** satırıdır: en çok pikseli kapsar. min2 ve min3, en az 2 ya da 3 uzmanın etiketlediği pikselleri içerir; bunlar daha az belirsiz, sınırlardan uzak pikseller. Bu yüzden min1 → min3 artışı bir model başarısı değil, kolay piksellerin seçilmesinin sonucu.
+**Hangi satır esas alınmalı:**
+- Ana sonuç **test min1** satırıdır, çünkü en çok pikseli kapsar.
+- min2 ve min3 yalnızca en az 2 ya da 3 uzmanın etiketlediği pikselleri içerir. Bunlar daha az belirsiz, sınırlardan uzak pikseller. Bu yüzden min1 → min3 artışı bir model başarısı değil, kolay piksellerin seçilmesinin sonucu.
 
-### 9.2 Gözlemler
+### 9.2 Precision ve recall (test min1)
+
+| Model | | Toprak | Ana kaya | Kum | Büyük kaya |
+|---|---|---:|---:|---:|---:|
+| RF baseline | precision / recall | 0.70 / 0.63 | 0.63 / 0.71 | 0.65 / 0.61 | 0.03 / 0.31 |
+| U-Net R34 | precision / recall | 0.97 / 0.94 | 0.86 / 0.93 | 0.97 / 0.88 | 0.11 / 0.57 |
+| U-Net R34, b = −1.75 | precision / recall | 0.97 / 0.94 | 0.86 / 0.93 | 0.97 / 0.88 | 0.13 / 0.47 |
+
+<img src="reports/unet_r34/confusion_test_min1.png" width="420" alt="Karışıklık matrisi, U-Net, test min1">
+
+Diğer kümelerin ve modellerin karışıklık matrisleri `reports/<model>/confusion_<küme>.png` dosyalarında.
+
+### 9.3 Gözlemler
 
 **U-Net ile RF arasındaki fark.** mIoU'da fark +0.30. En büyük kazanç kumda: 0.46'dan 0.86'ya. Kum rover için en riskli zemin olduğu için pratikte en önemli iyileşme bu. RF yalnızca yerel doku ve parlaklık özniteliklerini görüyor. Kumu ana kayadan ve topraktan ayırmak ise daha geniş bağlam gerektiriyor; U-Net'in encoder–decoder yapısı bu bağlamı sağlıyor.
 
-**Piksel doğruluğu yanıltıcı.** U-Net'in test min1 piksel doğruluğu 0.923, mIoU'su ise 0.669. Aradaki farkın neredeyse tamamı büyük kayadan geliyor. Büyük kaya dışındaki üç sınıfın IoU ortalaması 0.858.
+**Kumun %12'si kaçıyor.** Kum precision'ı 0.97 ile yüksek, recall'u ise 0.88. Kaçırılan kum piksellerinin neredeyse tamamı ana kaya olarak etiketleniyor (kumun %11'i). Rota planlaması açısından bu iki hatanın ağırlığı farklı:
+- Kum yerine ana kaya demek, tehlikeli bir zemini güvenli göstermek demektir.
+- Tersi, güvenli bir zemini gereksiz yere riskli göstermektir.
 
-**Eğitim eğrisi.** Eğitim kaybı 25 epoch boyunca düşüyor. Doğrulama mIoU'su ~18. epoch'tan sonra 0.82 civarında sabitleniyor; en iyi epoch 22. Doğrulamada düşüş olmadığı için belirgin bir aşırı uyum görünmüyor. Daha uzun eğitimin anlamlı kazanç getireceğini düşünmüyorum.
+Bu yüzden ilk hata türü daha önemli. Bunun bir nedeni, kaya yüzeylerini örten ince kum örtüsü olabilir; görsel olarak doğrulamadım.
+
+**Piksel doğruluğu yanıltıcı.** U-Net'in test min1 piksel doğruluğu 0.923, mIoU'su 0.669. Aradaki farkın neredeyse tamamı büyük kayadan geliyor. Büyük kaya dışındaki üç sınıfın IoU ortalaması 0.858.
+
+**Görüntü başına bakınca durum daha kötü.** Test min1'de görüntü başına mIoU'nun medyanı 0.573 (RF: 0.417). Tüm pikseller birlikte hesaplanan 0.669'dan düşük olmasının sebebi şu: görüntü başına hesapta, içinde birkaç büyük kaya pikseli olan bir görüntü, o sınıfta ~0 IoU alıyor ve görüntünün ortalamasını aşağı çekiyor.
+
+**Eğitim eğrisi.** Eğitim kaybı 25 epoch boyunca düşüyor. Doğrulama mIoU'su ~18. epoch'tan sonra 0.82 civarında sabitleniyor; en iyi epoch 22. Doğrulamada düşüş olmadığı için belirgin bir aşırı uyum görünmüyor. Daha uzun eğitimin anlamlı kazanç getireceğini düşünmüyorum. Büyük kaya IoU'su epoch'tan epoch'a en çok oynayan sınıf (0.10–0.47); seçilen epoch'a bağımlılığı da en yüksek olan o.
 
 ![Eğitim eğrisi](reports/training_curves.png)
 
-**Karışıklık matrisi (test min1, b = 0, satır normalize).** Matristeki büyük kaya hatası, ana metindeki "Büyük kayadaki hata nereden geliyor?" paragrafında yorumlanıyor. Diğer iki karışıklık şunlar:
-- Kumun %11'i ana kaya olarak etiketleniyor. Bir olasılık, kaya yüzeylerini örten ince kum örtüsü; bunu görsel olarak doğrulamadım.
-- Ana kaya ile toprak arasındaki karışıklık %4–5 düzeyinde.
-
-<img src="reports/confusion_test_min1.png" width="420" alt="Karışıklık matrisi">
-
-**Büyük kayadaki hata nereden geliyor?** Karışıklık matrisine göre testteki gerçek büyük kayaların %57'si bulunuyor (recall 0.57). IoU = 1 / (1/P + 1/R − 1) bağıntısından, IoU 0.102 ve R 0.57 ile precision **P ≈ 0.11** çıkıyor. Yani model 10 piksele büyük kaya diyorsa bunların yaklaşık 9'u uzman etiketinde başka bir sınıf. Bunun mekanizması sınıfların büyüklük farkı:
-- Büyük kaya, testte etiketli piksellerin yalnızca ~%0.3'ü. Ana kaya ise ~%23'ü. Bu oranları 99 test görüntülük bir alt kümede ölçtüm.
-- Gerçekte ana kaya olan piksellerin yalnızca %3'ünün büyük kaya diye etiketlenmesi, doğru bulunan büyük kaya piksellerinden birkaç kat fazla yanlış pozitif üretiyor.
-
-**Örnek tahminler** (test min1, b = 0; renkler sağdaki sütunda tüm piksellere boyanmış, ama metriklere yalnızca uzman etiketi olan pikseller giriyor):
+**Örnek tahminler** (test min1, b = 0). Sağdaki sütunda renkler tüm piksellere boyanmış, ama metriklere yalnızca uzman etiketi olan pikseller giriyor:
 
 ![Örnekler](reports/samples_test_min1.jpg)
 
 Görsellerde dikkat çeken üç şey:
-1. **Rover gövdesi ve ufuk.** Rover gövdesi ve ufuk/gökyüzü genellikle büyük kaya ya da toprak olarak boyanıyor. Bu pikseller etiketsiz olduğu için metriklere girmiyor, gerçek kullanımda da rover maskesi (MXY) ve 30 m menzil maskesi bunları dışarıda bırakır. Yine de modelin "zemin değil" diye bir çıktısı yok.
-2. **Kum alanları.** Ana kaya üzerindeki geniş kum alanları (2. sıra) doğru ayrılıyor. Ana kaya plakaları arasındaki dar kum şeritleri ise (6. sıra) kaçırılıyor. 512 px'e küçültme bu şeritleri 2–3 piksele indiriyor.
+1. **Rover gövdesi ve ufuk.** Rover gövdesi ve ufuk/gökyüzü genellikle büyük kaya ya da toprak olarak boyanıyor. Bu pikseller etiketsiz olduğu için metriklere girmiyor; gerçek kullanımda da rover maskesi (MXY) ve 30 m menzil maskesi bunları dışarıda bırakır. Yine de modelin "zemin değil" diye bir çıktısı yok.
+2. **Kum alanları.** Ana kaya üzerindeki geniş kum alanları (2. sıra) doğru ayrılıyor. Ana kaya plakaları arasındaki dar kum şeritleri (6. sıra) ise kaçırılıyor. 512 px'e küçültme bu şeritleri birkaç piksele indiriyor.
 3. **Karanlık sahne.** 4. sıradaki karanlık sahnede ana kaya ile kum karışıyor.
 
-### 9.3 Büyük kaya logit kaydırması
+### 9.4 Büyük kaya hatası nereden geliyor
 
-Eğitimde büyük kaya kayıpta ~2.6, ana kaya ~0.33 ağırlık aldı. Ağırlıklı çapraz entropi, modelin tahminlerini yaklaşık log(ağırlık) kadar yüksek ağırlıklı sınıf lehine kaydırır. Bu da recall'u artırıp precision'ı düşürür. Tam düzeltme yaklaşık log(0.33 / 2.6) ≈ −2.1 olurdu.
+Testte (min1) model büyük kaya diye 1.98 milyon piksel etiketliyor. Bunların yalnızca 218 bini gerçekten büyük kaya (precision 0.11). Yanlış pozitiflerin %86'sı uzmanın **ana kaya** dediği piksellerden geliyor (1.52 milyon). Kalanın çoğu kumdan (0.20 milyon) geliyor.
+
+**Doğrulama ile karşılaştırma.** Yanlış pozitif / doğru pozitif oranı doğrulamada 0.84, testte 8.1. Bu ~10 katlık fark dört etkenin çarpımı. Aşağıda yalnızca ana kayadan gelen yanlış pozitifler sayıldı:
+
+| Etken | Doğrulama | Test min1 | Etkisi |
+|---|---:|---:|---:|
+| Büyük kayanın etiketli piksellerdeki payı | %0.59 | %0.20 | ×3.0 (daha nadir) |
+| Ana kayanın büyük kaya diye etiketlenme oranı | %0.65 | %2.53 | ×3.9 |
+| Ana kayanın payı | %57 | %31 | ×0.54 |
+| Büyük kaya recall'u | 0.81 | 0.57 | ×1.4 |
+
+İki etken baskın:
+- Büyük kaya testte üç kat daha nadir.
+- Model testteki ana kayayı dört kat daha sık büyük kaya sanıyor.
+
+**İkinci etkeni uzman uzlaşması ayırıyor.** min1, min2 ve min3 kümelerini karşılaştırınca, ana kayanın büyük kaya diye etiketlenme oranı şöyle:
+
+| Ana kaya pikselleri | Büyük kaya diye etiketlenme oranı |
+|---|---:|
+| Üç uzmanın da etiketlediği (min3) | %0.54 |
+| Yalnızca 1–2 uzmanın etiketlediği (min1 − min3) | %4.1 |
+| Doğrulama (kitle) | %0.65 |
+
+Üç uzmanın hemfikir olduğu ana kayada modelin hata oranı doğrulamadakiyle aynı düzeyde. Hatanın fazlası, uzmanların daha az etiketlediği, yani muhtemelen sınırlara yakın ve belirsiz bölgelerde. Bu ayrımı veri setinin kendisi sağlıyor. Ancak "belirsiz bölge" yorumu bir çıkarım; pikselleri tek tek görsel olarak incelemedim.
+
+**min3 sonucu.** min3'te recall 1.0, yani üç uzmanın da büyük kaya dediği her piksel bulunuyor. Precision ise 0.33. Buradaki düşük precision'ın ana sebebi sınıfın aşırı nadir olması: büyük kaya, min3'teki etiketli piksellerin %0.07'si.
+
+### 9.5 Büyük kaya logit kaydırması
+
+Eğitimde büyük kaya kayıpta ~2.6, ana kaya ~0.33 ağırlık aldı. Ağırlıklı çapraz entropi, modelin tahminlerini yaklaşık log(ağırlık) kadar yüksek ağırlıklı sınıf lehine kaydırır; bu da recall'u artırıp precision'ı düşürür. Tam düzeltme yaklaşık log(0.33 / 2.6) ≈ −2.1 olurdu.
 
 **Yöntem.** Bunu geri almak için büyük kaya logit'ine bir sabit b eklendi. b, **yalnızca doğrulama kümesinde**, −4 ile 0 arasında 0.25 adımla tarandı. Test kümesi bu seçime hiç girmedi.
 
-<img src="reports/bias_sweep.png" width="520" alt="Logit kaydırması taraması">
+<img src="reports/unet_r34_bias/bias_sweep.png" width="520" alt="Logit kaydırması taraması">
 
-**Doğrulama sonucu.** Doğrulamada en iyi değer **b = −1.75**. Bu değerle büyük kaya precision'ı 0.54'ten 0.73'e çıkıyor, recall 0.81'den 0.70'e iniyor. Büyük kaya IoU'su 0.48'den 0.56'ya, mIoU 0.829'dan 0.848'e çıkıyor. Seçilen değer, ağırlıklardan hesaplanan −2.1'e yakın. Diğer sınıflar neredeyse hiç etkilenmiyor. Ham tablo: [`reports/bias_sweep.csv`](reports/bias_sweep.csv).
+**Doğrulama sonucu.** En iyi değer **b = −1.75**; bu, ağırlıklardan beklenen −2.1'e yakın. Büyük kaya için:
+- precision 0.54 → 0.73,
+- recall 0.81 → 0.70,
+- IoU 0.48 → 0.56.
+
+mIoU 0.829'dan 0.848'e çıkıyor; diğer sınıflar neredeyse hiç etkilenmiyor.
 
 **Testteki etkisi küçük.**
 
-| | Büyük kaya IoU, min1 | Büyük kaya IoU, min3 | mIoU, min1 |
-|---|---:|---:|---:|
-| b = 0 | 0.102 | 0.330 | 0.669 |
-| b = −1.75 | 0.114 | 0.451 | 0.674 |
+| Test min1, büyük kaya | b = 0 | b = −1.75 |
+|---|---:|---:|
+| Yanlış pozitif piksel | 1 761 114 | 1 172 486 (−%33) |
+| Doğru pozitif piksel | 218 285 | 177 810 (−%19) |
+| Precision / recall | 0.110 / 0.571 | 0.132 / 0.465 |
+| IoU | 0.102 | 0.114 |
+| IoU, min3 | 0.330 | 0.451 |
 
-**Yorum:**
-- **Asıl sorun kayıp ağırlıkları değil.** Doğrulamada b = 0 iken büyük kaya precision'ı 0.54, testte ise ~0.11. Arada 5 kata yakın fark var. Doğrulamada kalibrasyonla düzelen kısım, test hatasının küçük bir kısmı. Testte modelin büyük kaya dediği yerlerin çoğu, uzmanların başka bir sınıfa koyduğu pikseller.
-- **Olası açıklamalar.** Bu veriyle aralarında ayrım yapamıyorum:
-  - Kitle etiketçileri ile JPL uzmanları "büyük kaya" sınırını farklı çiziyor olabilir. Örneğin büyük bir ana kaya bloğunu kitle büyük kaya, uzman ana kaya diyebilir.
-  - Testteki büyük kaya örneği çok küçük: 48 gün, piksellerin ~%0.3'ü. IoU değeri birkaç sahneye bağlı olabilir.
-- **min3'teki artış (0.33 → 0.45).** Üç uzmanın da hemfikir olduğu, belirsizliği az büyük kaya piksellerinde kalibrasyonun işe yaradığını gösteriyor. Sorunun belirsiz ve sınır piksellerinde yoğunlaştığı yorumuyla uyumlu, ama bunu kanıtlamıyor.
+**Yorum.**
+- Kaydırma yanlış pozitifleri azaltıyor, ama doğru pozitifler de neredeyse aynı oranda azalıyor. Bu yüzden net kazanç küçük.
+- Sebebi 9.4'teki bulgu: testteki hatanın çoğu, kayıp ağırlıklarından doğan genel bir kaymadan değil, belirsiz ana kaya bölgelerinden geliyor. Tek bir sabit bu iki durumu birbirinden ayıramıyor.
+- min3'te (belirsizliği az pikseller) kaydırma daha etkili: IoU 0.33'ten 0.45'e çıkıyor. Bu da aynı yorumla uyumlu.
 
 ## 10. Bilinen sınırlamalar
 
 - **Eğitim etiketleri gürültülü:** Kitle kaynaklı etiketler, 2/3 uzlaşmayla bile, özellikle toprak/kum ve toprak/ana kaya sınırlarında tutarsız. Doğrulama skoru da bu gürültüyü taşır.
 - **Test kümesi küçük:** 322 görüntü 48 günden geliyor. Sınıf başına IoU'nun, özellikle büyük kaya için, varyansı yüksek olacak.
-- **Büyük kaya pratikte kullanılamaz durumda:** Testte IoU ~0.11, precision ~0.11. Bu model rota planlamasında büyük kaya tespiti için güvenilir değil. Toprak, ana kaya ve kum için sonuçlar daha güçlü.
+- **Büyük kaya pratikte kullanılamaz durumda:** Testte IoU 0.11, precision 0.11–0.13. Bu model rota planlamasında büyük kaya tespiti için güvenilir değil. Toprak, ana kaya ve kum için sonuçlar daha güçlü.
 - **Tek eğitim:** Tek seed, tek mimari, tek giriş boyutu. Sonuçların seed'e bağlı değişkenliği ölçülmedi.
 - **Çözünürlük kaybı:** 512 px'e küçültme ince kum dalgalarını ve küçük kayaları bulanıklaştırır. Kayan pencereyle (tile) tam çözünürlükte çıkarım denenmedi.
 - **Bağlam eksik:** Görüntüler gri tonlamalı ve tek kare. Stereo derinlik ve renk kullanılmıyor; veri setinde stereo eşleri var, ama bu projede kullanılmadı.
@@ -281,7 +331,7 @@ Eğitimde büyük kaya kayıpta ~2.6, ana kaya ~0.33 ağırlık aldı. Ağırlı
 
 ### Sonraki adımlar
 
-1. **Büyük kaya hatasının kaynağı:** Testteki büyük kaya yanlış pozitiflerini görsel olarak incelemek. Amaç, etiket tanımı farkı ile model hatasını birbirinden ayırmak.
+1. **Büyük kaya hatasının kaynağı:** Testteki büyük kaya yanlış pozitiflerini görüntü üzerinde işaretleyip incelemek. 9.4'teki "belirsiz bölge" yorumunu doğrudan test etmek için.
 2. **Tam çözünürlükte çıkarım:** 1024 px görüntüde kayan pencereyle çıkarım. Dar kum şeritleri ve küçük kayalar için.
 3. **Farklı kayıp fonksiyonları:** Ağırlıksız kayıp ile Dice + CE karşılaştırması. Ağırlıklandırmanın testte gerçekten yarar sağlayıp sağlamadığını görmek için.
 4. **Değişkenlik ölçümü:** İkinci bir seed ile eğitim.
