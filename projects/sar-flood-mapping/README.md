@@ -4,7 +4,20 @@ Sentinel-1 radar görüntülerinde (VV ve VH polarizasyonları) her pikseli **su
 
 Projede klasik yöntemler (Otsu, global eşik) ile bir U-Net, iki farklı test düzeninde karşılaştırılıyor. Bu düzenlerden biri, modelin hiç görmediği bir sel olayında test etmek.
 
-> **Durum:** Klasik yöntemlerin sonuçları tam veriyle hesaplandı (aşağıda). **U-Net henüz eğitilmedi**; eğitim [Colab not defteri](notebooks/train_colab.ipynb) ile yapılacak. Küçük bir CPU testi uçtan uca geçiyor.
+> **Durum:** Tamamlandı. Klasik yöntemler ve U-Net, resmi bölmede ve 11 katlı olaylar arası testte değerlendirildi. U-Net Colab'da eğitildi; toplam 11 eğitim yapıldı.
+>
+> **Özet** (her sel olayı, eğitimde hiç görülmeden test edildi; 11 olay, havuzlanmış su IoU'su):
+>
+> | Yöntem | IoU | Precision | Recall | En kötü olay |
+> |---|---:|---:|---:|---|
+> | JRC kalıcı su (alt sınır) | 0.285 | 0.96 | 0.29 | Somalia 0.00 |
+> | Global VH eşiği | 0.480 | 0.69 | 0.61 | Somalia 0.14 |
+> | Otsu (veri setiyle gelen) | 0.495 | 0.62 | 0.71 | Somalia 0.15 |
+> | **U-Net (ResNet34)** | **0.598** | 0.72 | 0.78 | Somalia 0.23 |
+>
+> - **Genel sonuç:** U-Net en iyi klasik yöntemden +0.10 IoU önde ve 11 olayın 9'unda kazanıyor.
+> - **Kaybettiği olaylar:** Bolivya (−0.04) ve Hindistan (−0.06).
+> - **Resmi test iyimser:** Resmi bölmede U-Net'in test skoru (0.682), olaylar arası testten (0.595) yüksek. Ancak klasik yöntemlerde de benzer bir fark var. Bu yüzden U-Net'e özgü iyimserlik ortalamada yalnızca 0.01–0.03 IoU ([6.5](#65-resmi-test-ne-kadar-iyimser)).
 
 ---
 
@@ -182,14 +195,74 @@ Otsu, histogramda iki tepe (su ve kara) olduğunu varsayar. Suyu az bir karede b
 
 **JRC alt sınırı, sel suyunun payını gösteriyor.** Yalnızca kalıcı su maskesiyle Sri Lanka'da IoU 0.68 elde ediliyor; bu, oradaki "su"nun çoğunun zaten bilinen su olduğunu gösteriyor. Bolivya'da ise aynı maske 0.07 veriyor. Bu yüzden sonuçları yorumlarken sel recall metriği şart.
 
-**Resmi test ile olaylar arası test arasındaki fark klasik yöntemlerde küçük.** Global eşik VH: resmi test 0.530, çapraz test 0.480. Klasik yöntemler tek bir eşik dışında bir şey öğrenmediği için ezberleyecekleri bir şey de yok. U-Net için bu fark daha büyük çıkabilir. İki test düzeninin kurulma sebebi de bu farkı ölçmek.
+**Resmi test ile olaylar arası test arasında klasik yöntemlerde de fark var.** Global eşik VH: resmi test 0.530, çapraz test 0.480. Klasik yöntemler tek bir eşik dışında bir şey öğrenmediği için bu fark ezberden gelemez. Sebebi şu: resmi test her olaydan yalnızca birkaç kare içeriyor, çapraz test ise olayın tüm karelerini. Bu, U-Net'in farkını yorumlarken önemli ([6.5](#65-resmi-test-ne-kadar-iyimser)).
 
 ### 6.4 U-Net
 
-*Henüz eğitilmedi.* Colab'da eğitim yapılınca bu bölüme şunlar eklenecek:
-- Resmi bölmede ve 11 katlı çapraz testte klasik yöntemlerle karşılaştırma.
-- Olay bazında grafik ve hata analizi.
-- Resmi test ile çapraz test arasındaki farkın ölçümü.
+Colab GPU'sunda bir epoch ~8–10 s sürdü, bir eğitim (60 epoch + değerlendirme) ~10–12 dakika. Klasik yöntem sayıları Colab'da yeniden hesaplandı. 55 olay–yöntem değerinin hepsi, burada CPU'da bağımsız hesaplanan değerlerle aynı çıktı.
+
+**Resmi bölme:**
+
+| Yöntem | val IoU | test IoU | Bolivia IoU | test sel recall | Bolivia sel recall |
+|---|---:|---:|---:|---:|---:|
+| Otsu, veri setiyle gelen | 0.507 | 0.554 | **0.718** | 0.614 | **0.865** |
+| Global eşik VH | 0.491 | 0.530 | 0.522 | 0.506 | 0.560 |
+| U-Net, eşik 0.5 | 0.681 | 0.680 | 0.680 | 0.662 | 0.774 |
+| U-Net, eşik val'de (0.45) | **0.682** | **0.682** | 0.681 | **0.687** | 0.796 |
+
+**Bir olayı dışarıda bırak:**
+
+![Olay bazında IoU](reports/loeo_per_event.png)
+
+| Olay | U-Net | En iyi klasik | Fark | U-Net sel recall | Otsu (verilen) sel recall |
+|---|---:|---:|---:|---:|---:|
+| Mekong | 0.845 | 0.780 (Otsu verilen) | +0.065 | 0.943 | 0.713 |
+| Nigeria | 0.815 | 0.645 (Otsu verilen) | +0.170 | 0.872 | 0.633 |
+| Spain | 0.732 | 0.670 (Otsu verilen) | +0.062 | 0.794 | 0.531 |
+| Bolivia | 0.681 | **0.718** (Otsu verilen) | −0.036 | 0.796 | 0.865 |
+| Sri-Lanka | 0.678 | 0.649 (Otsu verilen) | +0.029 | 0.343 | 0.261 |
+| Ghana | 0.573 | 0.408 (Otsu verilen) | +0.165 | 0.640 | 0.375 |
+| Paraguay | 0.547 | 0.490 (eşik VH) | +0.057 | 0.508 | 0.814 |
+| USA | 0.543 | 0.508 (Otsu verilen) | +0.034 | 0.481 | 0.567 |
+| India | 0.467 | **0.531** (Otsu verilen) | −0.064 | 0.726 | 0.507 |
+| Pakistan | 0.370 | 0.239 (eşik VV) | +0.131 | 0.488 | 0.630 |
+| Somalia | 0.226 | 0.151 (eşik VV) | +0.075 | 0.535 | 0.558 |
+
+Ham tablolar: [`reports/loeo/per_event.csv`](reports/loeo/per_event.csv), [`reports/loeo/summary.csv`](reports/loeo/summary.csv), [`reports/official/metrics.json`](reports/official/metrics.json).
+
+**Gözlemler:**
+
+- **U-Net en çok, klasik yöntemlerin bozulduğu yerde kazanıyor.** Ghana'da +0.17, Nigeria'da +0.17, Pakistan'da +0.13. Bu olaylarda tek bir dB eşiği ya suyu kaçırıyor ya da kara yüzeylerini su sanıyor. U-Net'in kullandığı uzamsal bağlam (doku, şekil, komşuluk) bu ayrımı kısmen yapabiliyor. Somali'de de U-Net en iyisi, ama IoU 0.23 ile hâlâ kullanılamayacak kadar düşük. Somali ve Pakistan'da tüm yöntemlerin başarısız olmasının fiziksel sebebini incelemedim.
+- **Hindistan'daki kaybın kaynağı yanlış alarm.** U-Net'in precision'ı 0.54: 1.23 milyon yanlış pozitif piksele karşılık 1.44 milyon doğru pozitif. Recall ise yüksek (0.78). Model, bu olayda radarda koyu görünen ama su olmayan yüzeyleri su sanıyor. Hangi yüzey türleri olduğunu görsel olarak incelemedim.
+- **Bolivya'da veri setiyle gelen Otsu daha iyi.** 0.718'e karşı 0.681. Bolivya'da suyun %93'ü kalıcı değil, yani sel suyu. Kare başına su oranı da olaylar arasında yüksek: medyan %6.3, Mekong'dan (%7.6) sonra ikinci. Bu koşullar eşikleme için en elverişli durum; 6.3'teki su oranı tablosuyla tutarlı.
+- **Sel recall'u her yerde yüksek değil.** Paraguay'da U-Net sel suyunun yalnızca %51'ini yakalıyor, veri setiyle gelen Otsu %81'ini. Paraguay'da U-Net'in IoU'su yine de daha yüksek, çünkü Otsu'nun yanlış alarmı çok fazla (precision 0.48). Sri Lanka'da IoU 0.68 olmasına rağmen sel recall'u 0.34. Oradaki IoU'yu büyük ölçüde kalıcı su taşıyor; asıl sel suyunu tüm yöntemler kaçırıyor.
+- **Eşiği val'de seçmek bir şey kazandırmadı.** 11 katta seçilen olasılık eşikleri 0.40–0.55 arasında. Havuzlanmış IoU eşik 0.5'te 0.603, seçilen eşikle 0.598. Model zaten iyi kalibre; AI4Mars'tan farklı olarak sınıf ağırlığı kullanılmadığı için ek bir kaydırma gerekmiyor.
+- **Doğrulama eğrisi gürültülü.** Resmi eğitimde doğrulama IoU'su 20. epoch'tan sonra bile epoch'tan epoch'a 0.54–0.67 arasında oynuyor (89 kare). En iyi epoch, yani seçilen model, katlara göre 21 ile 41 arasında değişiyor. Bu kadar gürültülü bir eğride en yüksek noktayı seçmek doğrulama skorunu iyimser yapar. Ancak resmi bölmede val (0.682) ve test (0.682) birbirini tutuyor.
+
+![Eğitim eğrisi](reports/training_curves.png)
+
+### 6.5 Resmi test ne kadar iyimser
+
+Resmi bölmede U-Net'in test skoru 0.682, aynı 10 olayın olaylar arası test skoru (Bolivia hariç, havuzlanmış) 0.595. Fark 0.087. Bu fark tek başına "U-Net ezberliyor" demek değil, çünkü klasik yöntemlerde de fark var:
+
+| Yöntem | Resmi test | Olaylar arası (aynı 10 olay) | Fark |
+|---|---:|---:|---:|
+| U-Net | 0.682 | 0.595 | 0.087 |
+| Otsu, veri setiyle gelen | 0.554 | 0.487 | 0.068 |
+| Global eşik VH | 0.530 | 0.478 | 0.052 |
+
+**Farkın kaynağı.** Klasik yöntemler olaylardan bir şey öğrenmiyor. Onlardaki fark, iki testin farklı karelerden oluşmasından geliyor: resmi test her olaydan birkaç rastgele kare içeriyor, olaylar arası test ise olayın tüm karelerini.
+
+**U-Net'e özgü kısım.** Olay bazında farklar karşılaştırıldığında, U-Net'in farkı klasik yöntemlerinkinden ortalama yalnızca 0.01–0.03 büyük. Sızıntının etkisi ortalamada küçük. İki olayda belirgin:
+
+| Olay | U-Net'in farkı, klasik yöntemlerinkinden ne kadar büyük |
+|---|---:|
+| Somalia | +0.17 ile +0.27 arası |
+| Paraguay | +0.14 ile +0.18 arası |
+
+Somali'de U-Net, resmi testte 0.61 alırken o olayı hiç görmediğinde 0.23 alıyor. Bu, aynı olaydan kareler eğitimdeyken modelin o selin yerel görünümünü öğrendiğini gösteriyor. Ancak bunu kare kare ayıramadım: olaylar arası testin kare bazında sonuçları depoda değil, yalnızca olay toplamları var.
+
+**Sonuç.** Rastgele bölmenin iyimser olduğu beklentisi ortalamada küçük ama ölçülebilir çıktı. Gerçek risk, tek tek olaylarda ortaya çıkıyor. Bu yüzden yeni bir sel için beklenen başarının ölçüsü, olaylar arası testin 0.60'ı ve olaydan olaya 0.23–0.85 aralığı. Resmi testin 0.68'i bu ölçü değil.
 
 ## 7. Klasör yapısı ve çalıştırma
 
@@ -233,7 +306,7 @@ Klasik yöntemler GPU olmadan çalışır. Ölçülen süreler:
 - 11 katlı çapraz test bu ortamda CPU'da ~15 dakika sürdü.
 - Resmi bölmede değerlendirme ~1 dakika sürdü.
 
-GPU'da U-Net eğitim süresini henüz ölçmedim. Toplam 11 eğitim gerekiyor: 1 resmi, 10 çapraz test katı; Bolivya katı resmi modeli kullanıyor. Her epoch'un süresi çıktıda yazar.
+Colab GPU'sunda bir U-Net eğitimi ~10–12 dakika sürdü. Toplam 11 eğitim yapıldı: 1 resmi, 10 çapraz test katı; Bolivya katı resmi modeli kullanıyor. Eğitimlerin toplamı ~2 saat.
 
 ## 8. Doğrulama
 
@@ -251,6 +324,8 @@ GPU'da U-Net eğitim süresini henüz ölçmedim. Toplam 11 eğitim gerekiyor: 1
 ## 9. Bilinen sınırlamalar
 
 - **Küçük veri:** Elle etiketlenmiş 446 kare ve 11 olay var. Olay bazında sonuçlar tek bir selin özelliklerine bağlı; olay ortalamasının belirsizliği yüksek.
+- **Tek eğitim, tek seed:** Her kat bir kez eğitildi. Doğrulama eğrisi gürültülü olduğu için (6.4), farklı bir seed olay bazında birkaç puanlık fark yaratabilir. Bu varyans ölçülmedi.
+- **U-Net hata görselleri yok:** U-Net'in hata haritaları Colab'da üretildi ama depoya alınmadı. Hindistan'daki yanlış alarmlar ve Somali'deki başarısızlık görsel olarak incelenmedi.
 - **Zayıf etiketler kullanılmadı:** Veri setinde Otsu ve Sentinel-2'den türetilmiş ~4 000 zayıf etiketli kare daha var. Bunlar kullanılmadı.
 - **Yalnızca radar:** Sentinel-2 optik bantları ve DEM (eğim, HAND) kullanılmadı. Bu katmanlar radar gölgesi ve kum gibi yanlış alarmları azaltabilir.
 - **Otsu etiketlerinin yöntemi bilinmiyor:** Veri setiyle gelen Otsu etiketlerinin üretim ayrıntılarını doğrulamadım. Bu yöntem en güçlü klasik sonuç olduğu için, eşiğin hesaplandığı alan önemli.
