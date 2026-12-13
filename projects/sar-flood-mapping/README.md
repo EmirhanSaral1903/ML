@@ -4,7 +4,7 @@ Sentinel-1 radar görüntülerinde (VV ve VH polarizasyonları) her pikseli **su
 
 Projede klasik yöntemler (Otsu, global eşik) ile bir U-Net, iki farklı test düzeninde karşılaştırılıyor. Bu düzenlerden biri, modelin hiç görmediği bir sel olayında test etmek.
 
-> **Durum:** Tamamlandı. Klasik yöntemler ve U-Net, resmi bölmede ve 11 katlı olaylar arası testte değerlendirildi. U-Net Colab'da eğitildi; toplam 11 eğitim yapıldı.
+> **Durum:** Tamamlandı. Klasik yöntemler ve U-Net, resmi bölmede ve 11 katlı olaylar arası testte değerlendirildi. U-Net Colab'da eğitildi; toplam 13 eğitim yapıldı.
 >
 > **Özet** (her sel olayı, eğitimde hiç görülmeden test edildi; 11 olay, havuzlanmış su IoU'su):
 >
@@ -18,6 +18,8 @@ Projede klasik yöntemler (Otsu, global eşik) ile bir U-Net, iki farklı test d
 > - **Genel sonuç:** U-Net en iyi klasik yöntemden +0.10 IoU önde ve 11 olayın 9'unda kazanıyor.
 > - **Kaybettiği olaylar:** Bolivya (−0.04) ve Hindistan (−0.06).
 > - **Resmi test iyimser:** Resmi bölmede U-Net'in test skoru (0.682), olaylar arası testten (0.595) yüksek. Ancak klasik yöntemlerde de benzer bir fark var. Bu yüzden U-Net'e özgü iyimserlik ortalamada yalnızca 0.01–0.03 IoU ([6.5](#65-resmi-test-ne-kadar-iyimser)).
+> - **Rastgelelik:** Resmi model 3 farklı tohumla eğitildi; test IoU'su 0.680–0.687 arasında ([6.7](#67-tohum-tekrarı)). Yukarıdaki farklar bu oynamadan çok büyük.
+> - **Zayıf olaylar:** Hindistan'daki yanlış alarmların yarısından fazlası gerçek su kenarının 50 m içinde; model su alanlarını taşırıyor. Somali'de ise etiketli su ile kara radarda neredeyse aynı değerlere sahip; sorun modelden çok girdide ([6.6](#66-hata-incelemesi-hindistan-ve-somali)).
 
 ---
 
@@ -232,8 +234,8 @@ Ham tablolar: [`reports/loeo/per_event.csv`](reports/loeo/per_event.csv), [`repo
 
 **Gözlemler:**
 
-- **U-Net en çok, klasik yöntemlerin bozulduğu yerde kazanıyor.** Ghana'da +0.17, Nigeria'da +0.17, Pakistan'da +0.13. Bu olaylarda tek bir dB eşiği ya suyu kaçırıyor ya da kara yüzeylerini su sanıyor. U-Net'in kullandığı uzamsal bağlam (doku, şekil, komşuluk) bu ayrımı kısmen yapabiliyor. Somali'de de U-Net en iyisi, ama IoU 0.23 ile hâlâ kullanılamayacak kadar düşük. Somali ve Pakistan'da tüm yöntemlerin başarısız olmasının fiziksel sebebini incelemedim.
-- **Hindistan'daki kaybın kaynağı yanlış alarm.** U-Net'in precision'ı 0.54: 1.23 milyon yanlış pozitif piksele karşılık 1.44 milyon doğru pozitif. Recall ise yüksek (0.78). Model, bu olayda radarda koyu görünen ama su olmayan yüzeyleri su sanıyor. Hangi yüzey türleri olduğunu görsel olarak incelemedim.
+- **U-Net en çok, klasik yöntemlerin bozulduğu yerde kazanıyor.** Ghana'da +0.17, Nigeria'da +0.17, Pakistan'da +0.13. Bu olaylarda tek bir dB eşiği ya suyu kaçırıyor ya da kara yüzeylerini su sanıyor. U-Net'in kullandığı uzamsal bağlam (doku, şekil, komşuluk) bu ayrımı kısmen yapabiliyor. Somali'de de U-Net en iyisi, ama IoU 0.23 ile hâlâ kullanılamayacak kadar düşük. Somali ve Pakistan'da tüm yöntemlerin başarısız olmasının nedeni [6.6](#66-hata-incelemesi-hindistan-ve-somali)'da.
+- **Hindistan'daki kaybın kaynağı yanlış alarm.** U-Net'in precision'ı 0.54: 1.23 milyon yanlış pozitif piksele karşılık 1.44 milyon doğru pozitif. Recall ise yüksek (0.78). Yanlış alarmların nerede ve neden çıktığı [6.6](#66-hata-incelemesi-hindistan-ve-somali)'da.
 - **Bolivya'da veri setiyle gelen Otsu daha iyi.** 0.718'e karşı 0.681. Bolivya'da suyun %93'ü kalıcı değil, yani sel suyu. Kare başına su oranı da olaylar arasında yüksek: medyan %6.3, Mekong'dan (%7.6) sonra ikinci. Bu koşullar eşikleme için en elverişli durum; 6.3'teki su oranı tablosuyla tutarlı.
 - **Sel recall'u her yerde yüksek değil.** Paraguay'da U-Net sel suyunun yalnızca %51'ini yakalıyor, veri setiyle gelen Otsu %81'ini. Paraguay'da U-Net'in IoU'su yine de daha yüksek, çünkü Otsu'nun yanlış alarmı çok fazla (precision 0.48). Sri Lanka'da IoU 0.68 olmasına rağmen sel recall'u 0.34. Oradaki IoU'yu büyük ölçüde kalıcı su taşıyor; asıl sel suyunu tüm yöntemler kaçırıyor.
 - **Eşiği val'de seçmek bir şey kazandırmadı.** 11 katta seçilen olasılık eşikleri 0.40–0.55 arasında. Havuzlanmış IoU eşik 0.5'te 0.603, seçilen eşikle 0.598. Model zaten iyi kalibre; AI4Mars'tan farklı olarak sınıf ağırlığı kullanılmadığı için ek bir kaydırma gerekmiyor.
@@ -264,6 +266,72 @@ Somali'de U-Net, resmi testte 0.61 alırken o olayı hiç görmediğinde 0.23 al
 
 **Sonuç.** Rastgele bölmenin iyimser olduğu beklentisi ortalamada küçük ama ölçülebilir çıktı. Gerçek risk, tek tek olaylarda ortaya çıkıyor. Bu yüzden yeni bir sel için beklenen başarının ölçüsü, olaylar arası testin 0.60'ı ve olaydan olaya 0.23–0.85 aralığı. Resmi testin 0.68'i bu ölçü değil.
 
+### 6.6 Hata incelemesi: Hindistan ve Somali
+
+Her iki olayın kendi LOEO modeliyle (o olayı hiç görmemiş model) olayın tüm kareleri yeniden tahmin edildi. Yeniden hesaplanan TP/FP/FN sayıları 6.4'teki sayılarla birebir aynı. Kod: [`src/analyze_errors.py`](src/analyze_errors.py); tablolar ve şekiller: [`reports/errors/`](reports/errors/).
+
+| | Hindistan | Somali |
+|---|---:|---:|
+| Kare sayısı | 68 | 26 |
+| Yanlış alarm (FP) / doğru su (TP), piksel | 1.23 M / 1.44 M | 0.48 M / 0.19 M |
+| FP'nin gerçek su kenarına 50 m'den yakın kısmı | **%55** | %10 |
+| FP'nin en kötü 5 karede toplanan kısmı | %31 | %55 |
+| IoU'su 0.2'nin altında kalan kare | 25 / 68 | 20 / 26 |
+| VV medyanı (dB): TP / FP / FN | −19.5 / −11.5 / −9.5 | −16.5 / −15.5 / −12.5 |
+| VH medyanı (dB): TP / FP / FN | −25.5 / −19.5 / −17.5 | −22.5 / −22.5 / −20.5 |
+| Aynı karelerde veri setiyle gelen Otsu'nun FP'si | 0.24 M | 0.95 M |
+
+Medyanlar 1 dB'lik histogramdan okundu; ±0.5 dB hassasiyetinde.
+
+**Hindistan: model suyu taşırıyor.**
+- Yanlış alarmların %55'i etiketli suyun 50 m yakınında. Hata haritalarında da (aşağıda, ilk üç satır) kırmızı alanlar mavi (doğru) su alanlarının çevresinde büyük lekeler halinde.
+- Yanlış alarm piksellerinin VV medyanı −11.5 dB. Bu, açık suyun (TP, −19.5 dB) çok üstünde, karanın (TN, ~−8.5 dB) biraz altında; radarda "orta koyu" bir yüzey. Model bu ara değerleri su komşuluğunda su sayıyor.
+- Etiketli suyun kendisi de iki gruplu: VV histogramında −21 dB'de bir tepe (açık su) ve −12 dB civarında ikinci bir omuz var. Yani etiketçiler radarda koyu görünmeyen alanları da su olarak işaretlemiş. Kaçırılan su (FN) da bu parlak grupta (VV medyanı −9.5 dB). Model, yalnızca radara bakarak bu parlak suyu bulmaya çalışırken, ona benzeyen ara değerli karayı da su sanıyor.
+- Bu parlak suyun ne olduğunu (sular altında kalmış bitki örtüsü, sığ su, ya da etiket hatası) bu veriyle ayırt edemiyorum.
+- Veri setiyle gelen Otsu aynı karelerde 5 kat daha az yanlış alarm veriyor (0.24 M). Otsu yalnızca koyu pikselleri seçtiği için ara değerlere hiç girmiyor; bedelini düşük recall ile ödüyor (0.60). U-Net'in bu olaydaki kaybı, daha agresif bir recall/precision dengesinin sonucu.
+
+![Hindistan histogram](reports/errors/hist_India.png)
+![Hindistan en kötü kareler](reports/errors/worst_India.png)
+
+**Somali: radar su ile karayı ayıramıyor.**
+- Yanlış alarm piksellerinin VH medyanı (−22.5 dB) doğru su piksellerininkiyle aynı. Radar değerine bakarak bu iki grubu ayırmak mümkün değil.
+- Yanlış alarmların %90'ı sudan uzakta ve %55'i 5 karede toplanmış. Bunlardan ikisinde (Somalia_32375, Somalia_230192) neredeyse hiç etiketli su yok (1 ve 58 piksel); hem Otsu hem U-Net karedeki koyu alanları su sayıyor.
+- Etiketli suyun kendisi de koyu değil: suyun %55'i VV'de −15 dB'den parlak.
+- U-Net Somali'de Otsu'dan 2 kat az yanlış alarm veriyor (0.48 M'ye karşı 0.95 M). Model bir şey öğrenmiş, ama girdi su ile karayı ayırmaya yetmiyor.
+
+**Olaylar arası karşılaştırma.** Aynı ölçü tüm olaylar için etiketten hesaplandığında ([`reports/errors/separability.csv`](reports/errors/separability.csv)):
+
+| Olay | Etiketli suyun VV > −15 dB olan kısmı | Karanın VV < −15 dB olan kısmı | U-Net LOEO IoU |
+|---|---:|---:|---:|
+| Somalia | 0.55 | **0.16** | 0.23 |
+| Pakistan | 0.52 | 0.09 | 0.37 |
+| USA | 0.28 | 0.10 | 0.54 |
+| Sri-Lanka | **0.72** | 0.03 | 0.68 |
+| Mekong | 0.17 | 0.01 | 0.85 |
+
+- Somali, koyu kara oranında açık ara en kötü olay; Pakistan ikinci. U-Net'in en kötü iki olayı da bunlar.
+- 11 olayda bu iki oranın U-Net IoU'suyla sıra korelasyonu −0.61 ve −0.58 (Spearman). Yön beklenen yönde, ama 11 noktayla bu kesin bir ilişki değil.
+- Sri Lanka bir istisna: etiketli suyun %72'si parlak olduğu halde U-Net 0.68 alıyor. Ancak 6.4'te görüldüğü gibi oradaki IoU'yu kalıcı su taşıyor; sel recall'u 0.34.
+
+**Sonuç.** İki zayıf olayın nedeni farklı. Somali'de sorun girdide: yalnızca VV/VH ile su ve kara ayrılamıyor; model değişikliğinin çok şey kazandırması beklenmez. Hindistan'da sorun modelin karar sınırında: su komşuluğundaki ara değerli alanları su sayıyor. İkisinde de 9. bölümdeki ek katmanlar (Sentinel-2, DEM/HAND) test edilmeye değer.
+
+### 6.7 Tohum tekrarı
+
+Resmi bölmedeki U-Net, aynı ayarlarla 3 farklı tohumla eğitildi (42, 1, 2). Tablo: [`reports/official/seeds.csv`](reports/official/seeds.csv).
+
+| Tohum | En iyi epoch | Val'de seçilen eşik | val IoU | test IoU | Bolivia IoU | test sel recall |
+|---|---:|---:|---:|---:|---:|---:|
+| 42 | 24 | 0.45 | 0.682 | 0.682 | 0.681 | 0.687 |
+| 1 | 16 | 0.50 | 0.678 | 0.687 | 0.695 | 0.700 |
+| 2 | 32 | 0.40 | 0.693 | 0.680 | 0.671 | 0.693 |
+| **Aralık** | 16–32 | 0.40–0.50 | 0.015 | **0.007** | 0.024 | 0.013 |
+
+- **Havuzlanmış skorlar kararlı.** Test IoU'su 0.007'lik bir aralıkta. U-Net ile en iyi klasik yöntem arasındaki 0.10–0.13'lük fark bundan çok büyük.
+- **Olay bazında oynama daha büyük.** Resmi testte tek bir olayın IoU'su tohuma göre 0.014 (Nigeria) ile 0.046 (USA) arasında değişiyor; her olaydan yalnızca birkaç kare var. Bu yüzden 6.4'teki olay bazında ±0.05'ten küçük farklar anlamlı sayılmamalı.
+- **Bolivya'daki kayıp tohuma bağlı değil.** Üç tohumun en iyisi bile (0.695) veri setiyle gelen Otsu'nun (0.718) altında.
+- **Somali'deki iyimserlik tohuma bağlı değil.** Somali'nin resmi test IoU'su üç tohumda 0.57–0.61; olaylar arası testte 0.23. 6.5'teki fark gerçek.
+- **Sınır:** Tohum tekrarı yalnızca resmi bölmede yapıldı. 10 LOEO katının her biri hâlâ tek eğitim; onların tohum varyansı ölçülmedi.
+
 ## 7. Klasör yapısı ve çalıştırma
 
 ```
@@ -277,6 +345,7 @@ sar-flood-mapping/
 │   ├── evaluate.py        # tüm yöntemler, aynı metrikler; eşik seçimi; hata haritaları
 │   ├── run_loeo.py        # 11 katlı çapraz test (kesintiye dayanıklı)
 │   ├── report.py          # eğitim eğrisi, olay bazında grafik, karşılaştırma tablosu
+│   ├── analyze_errors.py  # zayıf olaylarda hata incelemesi (Colab'da export, yerelde render)
 │   └── pack_results.py    # Colab sonuçlarını kısa metin olarak dışa aktarma
 ├── notebooks/train_colab.ipynb
 ├── tests/smoke_test.sh
@@ -306,7 +375,7 @@ Klasik yöntemler GPU olmadan çalışır. Ölçülen süreler:
 - 11 katlı çapraz test bu ortamda CPU'da ~15 dakika sürdü.
 - Resmi bölmede değerlendirme ~1 dakika sürdü.
 
-Colab GPU'sunda bir U-Net eğitimi ~10–12 dakika sürdü. Toplam 11 eğitim yapıldı: 1 resmi, 10 çapraz test katı; Bolivya katı resmi modeli kullanıyor. Eğitimlerin toplamı ~2 saat.
+Colab GPU'sunda bir U-Net eğitimi ~10–12 dakika sürdü. Toplam 13 eğitim yapıldı: 1 resmi, 10 çapraz test katı (Bolivya katı resmi modeli kullanıyor) ve tohum tekrarı için 2 resmi eğitim daha. Eğitimlerin toplamı ~2.5 saat.
 
 ## 8. Doğrulama
 
@@ -314,7 +383,8 @@ Colab GPU'sunda bir U-Net eğitimi ~10–12 dakika sürdü. Toplam 11 eğitim ya
 - eğitim ve `--resume` ile kaldığı yerden devam etme,
 - U-Net dahil değerlendirme,
 - 2 olayla çapraz test,
-- rapor üretimi.
+- rapor üretimi,
+- hata incelemesi (export ve render).
 
 **Diğer kontroller:**
 - **İndirme:** HTTPS ile indirilen dosyalar, `gsutil` ile indirilenlerle bayt bayt aynı.
@@ -324,8 +394,8 @@ Colab GPU'sunda bir U-Net eğitimi ~10–12 dakika sürdü. Toplam 11 eğitim ya
 ## 9. Bilinen sınırlamalar
 
 - **Küçük veri:** Elle etiketlenmiş 446 kare ve 11 olay var. Olay bazında sonuçlar tek bir selin özelliklerine bağlı; olay ortalamasının belirsizliği yüksek.
-- **Tek eğitim, tek seed:** Her kat bir kez eğitildi. Doğrulama eğrisi gürültülü olduğu için (6.4), farklı bir seed olay bazında birkaç puanlık fark yaratabilir. Bu varyans ölçülmedi.
-- **U-Net hata görselleri yok:** U-Net'in hata haritaları Colab'da üretildi ama depoya alınmadı. Hindistan'daki yanlış alarmlar ve Somali'deki başarısızlık görsel olarak incelenmedi.
+- **LOEO katlarında tek eğitim:** Tohum tekrarı yalnızca resmi bölmede yapıldı (6.7). LOEO katları birer kez eğitildi.
+- **Hata incelemesi iki olayla sınırlı:** Ayrıntılı inceleme yalnızca Hindistan ve Somali için yapıldı (6.6). Parlak etiketli suyun ne olduğu (bitki altı su, sığ su, etiket hatası) yalnızca radarla belirlenemedi.
 - **Zayıf etiketler kullanılmadı:** Veri setinde Otsu ve Sentinel-2'den türetilmiş ~4 000 zayıf etiketli kare daha var. Bunlar kullanılmadı.
 - **Yalnızca radar:** Sentinel-2 optik bantları ve DEM (eğim, HAND) kullanılmadı. Bu katmanlar radar gölgesi ve kum gibi yanlış alarmları azaltabilir.
 - **Otsu etiketlerinin yöntemi bilinmiyor:** Veri setiyle gelen Otsu etiketlerinin üretim ayrıntılarını doğrulamadım. Bu yöntem en güçlü klasik sonuç olduğu için, eşiğin hesaplandığı alan önemli.
