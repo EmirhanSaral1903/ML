@@ -42,6 +42,9 @@ def log_summary(path):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--official"); p.add_argument("--log"); p.add_argument("--loeo"); p.add_argument("--loeo-runs")
+    p.add_argument("--seeds", nargs="+", default=[], help="Farklı tohumla eğitilmiş resmi modellerin klasörleri "
+                   "(KLASÖR=eğitim,değerlendirme biçiminde)")
+    p.add_argument("--errors", help="analyze_errors.py export çıktısı")
     a = p.parse_args()
     pack = {}
     if a.official:
@@ -58,6 +61,16 @@ def main():
                 k: slim(v, by_event=False) for k, v in m["results"]["test"].items()})
     if a.loeo_runs:
         pack["loeo_runs"] = {f.parent.name: log_summary(f) for f in sorted(Path(a.loeo_runs).glob("*/log.csv"))}
+    if a.seeds:
+        pack["seeds"] = {}
+        for item in a.seeds:
+            run, rep = item.split(",")
+            m = json.loads((Path(rep) / "metrics.json").read_text())
+            pack["seeds"][Path(run).name] = dict(
+                run=log_summary(Path(run) / "log.csv"), methods=methods_info(m),
+                results={s: {k: slim(v) for k, v in res.items()} for s, res in m["results"].items()})
+    if a.errors:
+        pack["errors"] = json.loads(Path(a.errors).read_text())
     print("<<<" + json.dumps(pack, separators=(",", ":"), ensure_ascii=False) + ">>>")
 
 

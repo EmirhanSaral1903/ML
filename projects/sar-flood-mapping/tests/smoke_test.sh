@@ -12,4 +12,6 @@ python evaluate.py --data "$D" --splits "$S" --protocol official --ckpt "$R/offi
 python run_loeo.py --data "$D" --splits "$S" --runs "$R/loeo" --reports "$R/loeo_eval" --events Bolivia Somalia \
     --official-run "$R/official" --methods thr_vh unet --train-args "${TA/--limit 16/--limit 8}"
 python report.py --log "$R/official/log.csv" --official "$R/official_eval/metrics.json" --loeo "$R/loeo_eval" --out "$R/report"
+python analyze_errors.py export --data "$D" --splits "$S" --runs "$R/loeo" --reports "$R/loeo_eval" --events Somalia --out "$R/errors.json"
+python analyze_errors.py render --data "$D" --pack "$R/errors.json" --out "$R/errors"
 echo "SMOKE TEST OK"
