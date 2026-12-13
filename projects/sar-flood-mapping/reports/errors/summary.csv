@@ -1,0 +1,3 @@
+event,threshold,chips,tp,fp,fn,fp_near_share,fp_top5_chip_share,fp_otsu_given,chips_iou_lt_0_2,median_tp_VV,median_tp_VH,median_fp_VV,median_fp_VH,median_fn_VV,median_fn_VH
+India,0.45,68,1440731,1233236,408881,0.549,0.307,238018,25,-19.5,-25.5,-11.5,-19.5,-9.5,-17.5
+Somalia,0.45,26,187288,479826,162581,0.098,0.549,946536,20,-16.5,-22.5,-15.5,-22.5,-12.5,-20.5
