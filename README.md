@@ -27,3 +27,7 @@ ML/
 - Notebook'lar keşif için kullanılır. Kalıcı kod `src/` altında `.py` dosyalarına taşınır. Notebook çıktıları commit'ten önce temizlenir (`pip install nbstripout && nbstripout --install`).
 - API anahtarları `.env` dosyasında tutulur; bu dosya asla commit edilmez.
 - Takım projelerinden (KIRAY, Rover) kod ve veri, açık izin olmadan bu depoya konmaz.
+
+## Lisans
+
+Kod [MIT](LICENSE) lisansıyla dağıtılır. Üçüncü taraf veri, görsel ve kütüphaneler kendi lisanslarına tabidir.
