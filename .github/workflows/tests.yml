@@ -1,0 +1,40 @@
+name: tests
+
+on:
+  push:
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [mars-crater-detection, mars-terrain-segmentation, sar-flood-mapping, mars-slope-hazard]
+    defaults:
+      run:
+        working-directory: projects/${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: projects/${{ matrix.project }}/requirements.txt
+      # CPU torch: varsayılan CUDA paketi birkaç GB
+      - run: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -r requirements.txt pytest
+      # Bütün testler sentetik veriyle çalışır; veri seti indirilmez
+      - run: bash tests/smoke_test.sh
+        env:
+          SYNTH: "1"
+          MPLBACKEND: Agg

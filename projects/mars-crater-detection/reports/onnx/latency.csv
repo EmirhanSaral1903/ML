@@ -1,0 +1,7 @@
+threads,model,median_ms,p95_ms,speedup,n
+1,pytorch_fp32,99.1,134.9,1.0,200
+1,onnx_fp32,70.6,96.8,1.4,200
+1,onnx_int8,44.0,65.4,2.25,200
+4,pytorch_fp32,53.6,3426.7,1.0,200
+4,onnx_fp32,38.8,41.6,1.38,200
+4,onnx_int8,30.5,41.5,1.76,200

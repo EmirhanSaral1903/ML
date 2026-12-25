@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
-# Küçük CPU testi (~7 dk). Veri önceden indirilmiş olmalı: python src/download_data.py --out data/sen1floods11
+# Küçük CPU testi (gerçek veriyle ~7 dk). Veri önceden indirilmiş olmalı: python src/download_data.py --out data/sen1floods11
+# İndirme olmadan, sentetik veriyle (CI bunu çalıştırır):  SYNTH=1 bash tests/smoke_test.sh
 # U-Net ağırlıksız ve birkaç kareyle eğitilir; sayılar anlamsızdır, yalnızca kodun çalıştığını gösterir.
 set -euo pipefail
 cd "$(dirname "$0")/../src"
 D=../data/sen1floods11; S=../data/splits; R=../runs/smoke
+if [ "${SYNTH:-0}" = 1 ]; then
+    D=../data/synthetic; S=../data/synthetic_splits; R=../runs/smoke_synth; rm -rf "$D" "$S" "$R"
+    python ../tests/make_synthetic.py --out "$D" --size 256
+fi
 [ -f "$S/chips.csv" ] || python make_splits.py --data "$D" --out "$S"
 TA="--epochs 2 --encoder-weights none --limit 16 --workers 0 --batch 8 --repeat 2"
 python train.py --data "$D" --splits "$S" --protocol official --out "$R/official" $TA

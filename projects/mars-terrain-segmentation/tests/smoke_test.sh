@@ -4,7 +4,13 @@
 set -euo pipefail
 cd "$(dirname "$0")/../src"
 D=../data/ai4mars_small; S=../data/splits_small; R=../runs/smoke
-python download_ai4mars.py --out "$D" --limit 400
+# İndirme olmadan, sentetik veriyle (CI bunu çalıştırır):  SYNTH=1 bash tests/smoke_test.sh
+if [ "${SYNTH:-0}" = 1 ]; then
+    D=../data/synthetic; S=../data/synthetic_splits; R=../runs/smoke_synth; rm -rf "$D" "$S" "$R"
+    python ../tests/make_synthetic.py --out "$D"
+else
+    python download_ai4mars.py --out "$D" --limit 400
+fi
 python make_splits.py --data "$D" --out "$S"
 python train.py --splits "$S" --out "$R/unet" --epochs 2 --size 256 --batch 4 --encoder-weights none --limit 48 --workers 2
 python train.py --splits "$S" --out "$R/unet" --epochs 3 --size 256 --batch 4 --encoder-weights none --limit 48 --workers 2 --resume
