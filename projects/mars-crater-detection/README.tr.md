@@ -20,6 +20,8 @@ Projenin iki bileşeni, onu sıradan bir "YOLO ile nesne tespiti" alıştırmas�
 > | MC-12 (eğitimde görülmemiş bölge) | 0.59 / 0.64 | 0.40 / 0.27 |
 > | MC-20 (eğitimde görülmemiş bölge) | 0.65 / 0.66 | 0.51 / 0.36 |
 >
+> Aynı sayıda karo iki bölgeden (MC-22 + MC-20) seçilince, iki modelin de görmediği MC-12'de F1 0.59'dan 0.73'e çıkıyor ([10.8](#108-iki-bölgeyle-eğitim); tek koşu).
+>
 > YOLO her testte Hough'tan iyi. Çap tahmini hatası medyan %3. Gerçek yanlış pozitif çok az; recall'ı sınırlayan başlıca etkenler küçük kraterler, aşınmış kraterler ve farklı bölgede kayan skor kalibrasyonu.
 
 ---
@@ -120,6 +122,7 @@ mars-crater-detection/
 │   ├── bootstrap_ci.py       # uzamsal blok bootstrap ile güven aralığı
 │   ├── few_label_threshold.py # yeni bölgede eşik için kaç etiket yeter
 │   ├── mix_regions.py        # birden çok bölgeden karışık eğitim kümesi
+│   ├── pooled_threshold.py   # birden çok doğrulama bölgesinden tek skor eşiği
 │   ├── inspect_errors.py     # FP/FN örnek kırpıntıları
 │   ├── error_breakdown.py    # FP/FN'lerin nedenlere göre sayısal dağılımı
 │   ├── export_onnx.py        # ONNX FP32 + statik INT8 dışa aktarma
@@ -633,9 +636,9 @@ Eğitilmiş model gömülü ya da GPU'suz bir ortama taşınacaksa iki soru öne
 
 | Biçim | Dosya | 1 iş parçacığı | 4 iş parçacığı |
 |---|---:|---:|---:|
-| PyTorch FP32 | 5.5 MB (FP16 saklanıyor) | 99 ms | 54 ms |
-| ONNX Runtime FP32 | 10.7 MB | 71 ms | 39 ms |
-| ONNX Runtime INT8 | 3.3 MB | **44 ms** | **31 ms** |
+| PyTorch FP32 | 5.5 MB (FP16 saklanıyor) | 103 ms | 53 ms |
+| ONNX Runtime FP32 | 10.7 MB | 72 ms | 38 ms |
+| ONNX Runtime INT8 | 3.3 MB | **47 ms** | **30 ms** |
 
 Süreler 640 px'lik tek karonun ileri geçiş medyanı (karo okuma ve NMS hariç); Intel Xeon 2.30 GHz, paylaşımlı sanal makine.
 
@@ -699,6 +702,29 @@ Asıl kanıt MC-12 ve MC-20; MC-22'de büyük krater sayısı çok az. MC-20 son
 - Kalan kayıp eşikle düzelmez; onun için modelin kendisi değişmeli.
 - **Sınır:** "Etiketli" bloklar burada katalogdan geliyor. Elle etiketlemede eksik ya da farklı çizilmiş kraterler sonucu bozabilir. Ham tablo: [`few_label_threshold.csv`](reports/few_label/few_label_threshold.csv).
 
+### 10.8 İki bölgeyle eğitim
+
+Soru: aynı miktarda veri tek bölge yerine iki bölgeden gelirse model yeni bir bölgeye daha iyi genelleniyor mu? Aynı YOLO11n yine 152 karoyla eğitildi, ama 76'sı MC-22'den, 76'sı MC-20'den ([`mix_regions.py`](src/mix_regions.py)). Diğer bütün eğitim ayarları birebir aynı; etiket sayısı da yakın (2 264'e karşı 2 224 kutu). Eşik, iki bölgenin doğrulama karoları birleştirilerek seçildi ([`pooled_threshold.py`](src/pooled_threshold.py): 0.47). MC-12'yi iki model de görmedi.
+
+| Test | Yalnızca MC-22: P / R / F1 / AP | MC-22 + MC-20: P / R / F1 / AP | F1 farkı (%95 GA) |
+|---|---|---|---|
+| **MC-12, iki model için de görülmemiş** (1 914 krater) | 0.96 / 0.42 / 0.59 / 0.64 | 0.89 / 0.61 / **0.73** / **0.70** | +0.14 (0.12–0.16) |
+| MC-20 test karoları (155), artık eğitim bölgesi | 0.92 / 0.46 / 0.61 / 0.69 | 0.88 / 0.72 / **0.79** / **0.76** | +0.18 (0.09–0.28) |
+| MC-22 s42 test karoları (119) | 0.85 / 0.57 / 0.68 / 0.65 | 0.88 / 0.60 / 0.71 / 0.66 | +0.03 (−0.02–0.08) |
+
+- **Kazancın çoğu, yeni bölgeye daha iyi taşınan eşikten geliyor.** Her modele MC-12'deki en iyi eşiği verilirse fark 0.14'ten 0.04'e iniyor (0.71 → 0.75). AP'nin 0.06 artması, sıralamanın da iyileştiğini gösteriyor.
+- Eşiğin MC-20 doğrulama karolarını da görmesi bir avantaj sağlamadı: yalnızca MC-22 doğrulama karolarıyla seçilen eşik aynı çıktı.
+- MC-22'deki performans düşmedi; oradaki +0.03 ise gürültüden ayrılamıyor.
+- Tek bölgeli model de MC-12'de ~25 etiketle, yeniden eğitilmeden 0.69'a çıkıyor ([10.7](#107-yeni-bölgede-eşik-için-kaç-etiket-yeter)). Yeni bölgede hiç etiket yoksa çeşitli veri, biraz etiket varsa eşik ayarı ucuz bir ilk adım.
+- **Sınır:** Her düzen için tek eğitim koşusu ve tek bölge çifti var. Aralıklar test alanının seçimini kapsıyor, eğitimden eğitime değişimi kapsamıyor. MC-22'de iki koşu arasında 0.12 F1 farkı görülmüştü (orada test kümesi de değişiyordu).
+
+Bu sayfadaki diğer bütün sonuçlar yalnızca MC-22 ile eğitilen modellere ait. Dosyalar: [özet](reports/mixed/summary.csv), [bootstrap](reports/mixed/bootstrap_ci.csv), [MC-12 grafiği](reports/mixed/mc12_evaluation.png).
+
+```bash
+python src/mix_regions.py --regions data/processed data/mc20/processed --n-train 152 --out data/mixed
+python src/train.py --data data/mixed/data.yaml --model yolo11n.pt --epochs 80 --patience 20 --batch 8 --device cpu --name yolo11n_mixed
+```
+
 ## 11. Bilinen sınırlamalar
 
 - **Test kümeleri küçük.** MC-22'deki her test kümesinde ~110 krater var ve sonuçlar seed'e göre belirgin şekilde oynuyor (F1 0.68–0.80). Blok bootstrap aralığı MC-22'de çok geniş (seed 42: 0.50–0.89, [10.3](#103-yorum)). Yeniden eğitimden gelen belirsizlik için iki koşu yetmez; daha fazla seed gerekiyor.
@@ -721,7 +747,7 @@ Asıl kanıt MC-12 ve MC-20; MC-22'de büyük krater sayısı çok az. MC-20 son
 Öncelik sırasıyla:
 
 1. **Daha fazla eğitim verisi ve seed.** Bölgeyi büyütmek (ör. MC-22'nin tamamı) ve en az 3–5 seed ile koşmak, böylece ortalama ± standart sapma raporlanabilir.
-2. **Bölgeler arası eğitim.** Farklı yüzey tiplerinden (Arabia, Hesperia, Noachis) karışık veriyle eğitip bölgeler arası skor kaymasının azalıp azalmadığını ölçmek.
+2. **Bölgeler arası eğitim: tekrar ve daha çok bölge.** İki bölgeyle ilk deneme olumlu ([10.8](#108-iki-bölgeyle-eğitim)), ama tek koşu. En az 3 seed ve üçüncü bir eğitim bölgesiyle tekrarlamak.
 3. **GPU ile daha büyük model.** `yolo11s` / `yolo11m` ve daha yüksek giriş çözünürlüğü (küçük kraterler için).
 4. **Ek kanal olarak DEM.** MOLA ya da HRSC topografyası; kraterler topografik çukurlar, yükseklik bilgisi aydınlatmadan bağımsız ek sinyal sağlar.
 5. **Yüksek enlemler.** Karoları yerel izdüşüme (ortografik/stereografik) yeniden örneklemek. `Projector` izdüşümden bağımsız yazıldığı için etiket tarafı değişmeden çalışır.
