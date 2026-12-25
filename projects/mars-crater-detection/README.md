@@ -51,6 +51,23 @@ Ranges cover 80% of the draws. The "labels" come from the catalog, so a person's
 
 ![Threshold from a few labels](reports/few_label/few_label_threshold.png)
 
+### Training on two regions instead of one
+
+The same YOLO11n was retrained with 152 tiles, as before, but half from MC-22 and half from MC-20 ([`mix_regions.py`](src/mix_regions.py)). Every other training setting is identical. MC-12 stays unseen by both models.
+
+| Test | Trained on MC-22 only: F1 / AP | Trained on MC-22 + MC-20: F1 / AP | F1 gain (95% CI) |
+|---|---|---|---|
+| **MC-12, unseen by both** (1,914 craters) | 0.59 / 0.64 | **0.73 / 0.70** | +0.14 (0.12–0.16) |
+| MC-20 test tiles (155), region now in training | 0.61 / 0.69 | **0.79 / 0.76** | +0.18 (0.09–0.28) |
+| MC-22 s42 test tiles (119) | 0.68 / 0.65 | 0.71 / 0.66 | +0.03 (−0.02–0.08) |
+
+- On MC-12, recall rises from 0.42 to 0.61, while precision drops from 0.96 to 0.89.
+- **Most of the gain is a threshold that transfers better.** With the best possible threshold for each model, the MC-12 gain shrinks from 0.14 to 0.04 (0.71 → 0.75). The AP gain of 0.06 shows that the ranking improves too.
+- The MC-22-only model reaches a similar F1 with ~25 labeled MC-12 craters and no retraining (0.69, section above).
+- **Limit:** this is one training run per setup. The intervals cover the choice of test area, not the variation between training runs, and only one region pair was tried.
+
+All other results on this page use the MC-22-only models. Tables: [summary](reports/mixed/summary.csv), [bootstrap](reports/mixed/bootstrap_ci.csv).
+
 ### Large craters: a second pass at lower resolution
 
 A tiled scan with 160 px overlap loses craters larger than ~16 km. [`infer_multiscale.py`](src/infer_multiscale.py) scans the scene again at 4× lower resolution with the same weights and keeps only detections ≥ 10 km. Both settings follow from the tile geometry and were not tuned on scores.
@@ -70,9 +87,9 @@ The 1.5 km cut-off is applied separately to detections and catalog. A 1.4 km cra
 
 | Format | Size | 1 thread | 4 threads | MC-22 s42 F1 / AP | MC-22 s7 F1 / AP | MC-12 F1 / AP |
 |---|---:|---:|---:|---|---|---|
-| PyTorch FP32 | 5.5 MB (stored as FP16) | 99 ms | 54 ms | 0.68 / 0.646 | 0.80 / 0.758 | 0.59 / 0.639 |
-| ONNX Runtime FP32 | 10.7 MB | 71 ms | 39 ms | 0.68 / 0.646 | 0.80 / 0.758 | 0.59 / 0.639 |
-| ONNX Runtime INT8 | 3.3 MB | **44 ms** | **31 ms** | 0.66 / 0.646 | 0.82 / 0.773 | **0.52** / 0.631 |
+| PyTorch FP32 | 5.5 MB (stored as FP16) | 103 ms | 53 ms | 0.68 / 0.646 | 0.80 / 0.758 | 0.59 / 0.639 |
+| ONNX Runtime FP32 | 10.7 MB | 72 ms | 38 ms | 0.68 / 0.646 | 0.80 / 0.758 | 0.59 / 0.639 |
+| ONNX Runtime INT8 | 3.3 MB | **47 ms** | **30 ms** | 0.66 / 0.646 | 0.82 / 0.773 | **0.52** / 0.631 |
 
 Median forward pass for one 640 px tile on a shared Intel Xeon 2.30 GHz VM, without I/O and NMS.
 
@@ -112,7 +129,7 @@ Training took 36–46 minutes per run on a 4-core CPU. Each step, with its optio
 
 - The test sets on MC-22 are small, and only two split seeds were run.
 - The catalog is a reference, not ground truth. Diameters of eroded craters are uncertain.
-- At the default threshold the model finds only 42–50% of the craters in a new region. It can't be used there for absolute crater densities or surface ages.
+- At the default threshold the single-region model finds only 42–50% of the craters in a new region, and the two-region model 61% on MC-12. It can't be used there for absolute crater densities or surface ages.
 - Craters larger than 50 km are still mostly missed (found: 1 of 19 on MC-12, 9 of 30 on MC-20).
 - Only the smallest YOLO11 model was trained, on CPU.
 
