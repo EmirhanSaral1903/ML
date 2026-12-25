@@ -21,7 +21,7 @@ U-Net on Curiosity Navcam images (AI4Mars), tested on expert labels. mIoU is 0.6
 
 ### [Flood mapping with Sentinel-1 radar](projects/sar-flood-mapping/)
 
-Water segmentation on Sen1Floods11, with each of the 11 flood events held out in turn. The U-Net reaches a pooled IoU of 0.60 against 0.50 for the best classical method and wins on 9 of 11 events. Measures how optimistic the dataset's official split is.
+Water segmentation on Sen1Floods11, with each of the 11 flood events held out in turn. The U-Net reaches a pooled IoU of 0.60, boosted trees with simple neighborhood features 0.56, and the best threshold method 0.50. Also measures how optimistic the dataset's official split is.
 
 ## Repository
 
