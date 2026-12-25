@@ -8,6 +8,10 @@ Makine öğrenmesi çalışmalarım: temel algoritmaların sıfırdan uygulamala
 
 ## Öne çıkan projeler
 
+![Her projeden bir girdi ve modelin çıktısı](docs/overview.png)
+
+*Üst satır girdi, alt satır model çıktısı. Mavi: doğru, turuncu: yanlış alarm, siyah: kaçırılan. Zemin panelinde renkler tahmin edilen sınıfı gösterir.*
+
 | Proje | Konu | Sonuç |
 |---|---|---|
 | [Mars Krater Tespiti](projects/mars-crater-detection/README.tr.md) | THEMIS IR mozaiği + Robbins krater kataloğu ile YOLO; izdüşüm farkındalıklı etiket üretimi, uzamsal doğrulama, boyut–frekans dağılımı, ONNX/INT8 | Eğitim bölgesinde F1 0.68–0.80 (Hough 0.46–0.70), hiç görülmemiş iki bölgede 0.59 ve 0.65 (Hough 0.40 ve 0.51). Yeni bölgede ~25 etiketli krater, eşikten gelen kaybın çoğunu geri veriyor |

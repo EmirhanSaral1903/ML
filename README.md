@@ -10,6 +10,10 @@ Every project follows the same rules: a simple classical baseline to beat, test 
 
 ## Projects
 
+![One input and one model output from each project](docs/overview.png)
+
+*One example per project. Flood and slope outputs are colored by comparison with the reference data; the terrain output shows the predicted class.*
+
 ### [Mars crater detection](projects/mars-crater-detection/)
 
 YOLO on 100 m/px THEMIS thermal images, with labels generated from the Robbins crater catalog through the map projection. F1 is 0.68–0.80 against 0.46–0.70 for a Hough baseline. In two regions never seen in training it is 0.59 and 0.65 (Hough 0.40 and 0.51), and about 25 labeled craters recover most of the loss caused by the threshold. Also covers ONNX/INT8 export, including what quantization costs at a fixed threshold.

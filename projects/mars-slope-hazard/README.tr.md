@@ -36,6 +36,7 @@ Precision, recall ve F1 bütün sahaların hücreleri birlikte sayılarak hesapl
 - **U-Net ağaç modelini geçemiyor.** Yaklaşık 32 sahayla, kat başına bir kez eğitilmiş küçük bir ağ. Bu, daha büyük bir ağın geçemeyeceğini göstermez.
 - **Kazanç, tehlikenin seyrek olduğu yerde en büyük.** Tehlikesi en az 16 sahada AP 0.54'ten 0.63'e, en çok 16 sahada 0.89'dan 0.92'ye çıkıyor.
 - **Küçük tehlikeler hâlâ kaçıyor.** En iyi model, alanının dörtte üçünden fazlası dik olan hücrelerin %92'sini, yalnızca %10–25'i dik olanların ise %32'sini buluyor ([tablo](reports/recall_by_steep_share.csv)). Böyle bir harita yamaçları ve sarplıkları bulur; HiRISE'ın yerini tutmaz.
+- **Yanlış alarmların bir kısmı girdinin kendisinden geliyor.** CTX arazi modellerinde stereo eşlemenin bozulduğu yerlerde yapay basamaklar var. Bunlardan biri, ne görüntüde ne HiRISE'da karşılığı olan, onlarca metre yüksekliğinde dümdüz bir basamak; model onu yüksek güvenle tehlikeli işaretliyor. Yanlış alarmların %8,5'inde CTX 15°'den dik derken HiRISE en az 8° daha düz ([tablo](reports/false_alarms.csv)).
 
 Haritalar, ağaç modelinin F1'i en çok artırdığı ve en çok düşürdüğü ikişer sahayı gösteriyor. Her kare sahadan en fazla 240 × 240 hücrelik bir kesit; altındaki F1 ise sahanın tamamına ait.
 
