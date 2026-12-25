@@ -657,8 +657,10 @@ Süreler 640 px'lik tek karonun ileri geçiş medyanı (karo okuma ve NMS hariç
 | | iki ölçek | 0.87 | 0.75 | **0.81** | **0.77** | 12 | 1/3 |
 | MC-12 | tek ölçek | 0.96 | 0.42 | 0.59 | 0.64 | 38 | 0.18 (n=114) |
 | | iki ölçek | 0.96 | 0.45 | **0.61** | **0.66** | 40 | **0.42** |
+| MC-20 | tek ölçek | 0.95 | 0.50 | 0.65 | 0.66 | 44 | 0.16 (n=134) |
+| | iki ölçek | 0.94 | 0.53 | **0.68** | **0.69** | 50 | **0.47** |
 
-Asıl kanıt MC-12; MC-22'de büyük krater sayısı çok az. 50 km üstü hâlâ büyük ölçüde kaçıyor (MC-12'de 1/19).
+Asıl kanıt MC-12 ve MC-20; MC-22'de büyük krater sayısı çok az. MC-20 sonradan eklendi ve ayarlara dokunulmadan aynı kazancı verdi. 50 km üstü hâlâ büyük ölçüde kaçıyor (bulunan: MC-12'de 1/19, MC-20'de 9/30).
 
 ### 10.6 Çap eşiğinin sınır etkisi
 
@@ -672,9 +674,11 @@ Asıl kanıt MC-12; MC-22'de büyük krater sayısı çok az. 50 km üstü hâl�
 | | Hough | 0.70 | 0.73 | 0.59 | 0.62 |
 | MC-12 | YOLO11n | 0.59 | 0.59 | 0.64 | **0.69** |
 | | Hough | 0.40 | 0.42 | 0.27 | 0.29 |
+| MC-20 | YOLO11n | 0.65 | 0.66 | 0.66 | **0.72** |
+| | Hough | 0.51 | 0.55 | 0.36 | 0.39 |
 
 - MC-22'de YOLO'nun 12 yanlış alarmının 6'sı bu sınır etkisinden geliyordu.
-- MC-12'de F1 değişmiyor, çünkü oradaki kaybın nedeni sınır değil, düşük skorlar.
+- MC-12 ve MC-20'de F1 neredeyse değişmiyor, çünkü oradaki kaybın nedeni sınır değil, düşük skorlar.
 - Özet tablosu ve 10.2, sonuçlar geriye dönük değişmesin diye eski (daha katı) ölçütle bırakıldı. Kod varsayılanı da o (`--boundary strict`).
 
 ### 10.7 Yeni bölgede eşik için kaç etiket yeter?
