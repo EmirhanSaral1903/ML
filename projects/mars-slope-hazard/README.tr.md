@@ -61,7 +61,9 @@ Her sahada, aralarında en az 2 km olan 5 rastgele başlangıç–hedef çifti e
 
 ### İki arazi modeli üst üste oturmuyor
 
-Öğrenmeden önce HiRISE modelini CTX'e oturtmak için **medyan 250 m (en fazla 717 m)** kaydırmak gerekti. Kaymanın kuzey–güney bileşeni enlemle birlikte artıyor (Spearman 0,75). Nedenini bilmiyorum.
+Öğrenmeden önce HiRISE modelini CTX'e oturtmak için **medyan 250 m (en fazla 717 m)** kaydırmak gerekti. Kaymanın kuzey–güney bileşeni enlemle birlikte, derece başına 8,4 m artıyor (R² 0,55; Spearman 0,75).
+
+Nedenini bilmiyorum. Kontrol ettiğim 16 sahada iki ürün de aynı küreyi (3 396 190 m) ve aynı izdüşümü bildiriyor; yani basit bir koordinat sistemi uyuşmazlığı değil. Regresyona yüksekliği eklemek de bir şey katmıyor (R² 0,56).
 
 Bu adım atlanırsa CTX eğiminin saha bazında ortalama AP'si 0,72'den 0,53'e düşüyor. Bu, buradaki bütün model seçimlerinden daha büyük bir etki; etiketler yanlış hücrelerin üzerine düşüyor.
 

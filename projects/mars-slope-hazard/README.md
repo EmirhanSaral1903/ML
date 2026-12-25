@@ -61,7 +61,9 @@ For each site, 5 random start–goal pairs at least 2 km apart are connected wit
 
 ### The two terrain models are not aligned
 
-Before any learning, the HiRISE model had to be shifted by a **median of 250 m (up to 717 m)** to match CTX. The north–south part of the shift grows with latitude (Spearman 0.75). I don't know the cause.
+Before any learning, the HiRISE model had to be shifted by a **median of 250 m (up to 717 m)** to match CTX. The north–south part of the shift grows with latitude, by 8.4 m per degree (R² 0.55, Spearman 0.75).
+
+I don't know the cause. In 16 sites checked, both products declare the same sphere (3,396,190 m) and the same projection, so it isn't a simple mismatch of coordinate systems. Adding elevation to the regression doesn't improve it either (R² 0.56).
 
 Skipping this step lowers the mean per-site AP of the CTX slope from 0.72 to 0.53, a bigger effect than any model choice here. The labels would simply sit on the wrong cells.
 
