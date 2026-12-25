@@ -4,6 +4,7 @@
 # U-Net ağırlıksız ve birkaç kareyle eğitilir; sayılar anlamsızdır, yalnızca kodun çalıştığını gösterir.
 set -euo pipefail
 cd "$(dirname "$0")/../src"
+python -m pytest -q ../tests
 D=../data/sen1floods11; S=../data/splits; R=../runs/smoke
 if [ "${SYNTH:-0}" = 1 ]; then
     D=../data/synthetic; S=../data/synthetic_splits; R=../runs/smoke_synth; rm -rf "$D" "$S" "$R"

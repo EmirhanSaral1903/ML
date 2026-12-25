@@ -31,7 +31,8 @@ def sol_group(name: str) -> int:
     """Görüntü adındaki uzay aracı saatinden (SCLK, saniye) bir gün indeksi türetir.
 
     Bu, görev solüyle birebir aynı değildir (sabit bir kayma vardır), ama aynı
-    gün çekilmiş görüntüleri aynı gruba koymak için yeterlidir.
+    gün çekilmiş görüntüleri aynı gruba koymak için yeterlidir: kontrol edilen 499 görüntünün
+    tamamı sol'ün 0.29-0.77 aralığında, yani grup sınırı (0.0) çekim yapılmayan geceye düşüyor.
     """
     m = _SCLK.match(Path(name).name)
     if not m:

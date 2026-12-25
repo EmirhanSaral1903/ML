@@ -65,7 +65,7 @@ An earlier version of this analysis concluded that VV/VH can't separate water fr
 ## Run it
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements.txt pytest
 SYNTH=1 bash tests/smoke_test.sh     # synthetic data, no download
 ```
 
