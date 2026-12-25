@@ -55,18 +55,30 @@ Ranges cover 80% of the draws. The "labels" come from the catalog, so a person's
 
 The same YOLO11n was retrained with 152 tiles, as before, but half from MC-22 and half from MC-20 ([`mix_regions.py`](src/mix_regions.py)). Every other training setting is identical. MC-12 stays unseen by both models.
 
+Both setups were trained with three training seeds (42, 0, 1) on fixed tiles ([`run_seeds.sh`](run_seeds.sh)). Mean F1, with the individual runs in seed order:
+
+| Test | MC-22 only | MC-22 + MC-20 | Mean gain | Worst two-region run − best single-region run |
+|---|---|---|---|---|
+| **MC-12, unseen by both** | 0.57 (0.59, 0.57, 0.55) | **0.71** (0.73, 0.67, 0.74) | +0.15 | **+0.09** |
+| MC-20 test tiles, region now in training | 0.64 (0.61, 0.66, 0.66) | **0.76** (0.79, 0.74, 0.76) | +0.12 | +0.08 |
+| MC-22 s42 test tiles | 0.68 (0.68, 0.68, 0.68) | 0.71 (0.71, 0.68, 0.76) | +0.03 | 0.00 (ranges overlap) |
+
+On MC-12, the worst two-region run beats the best single-region run, in F1 and in AP (0.70 against 0.65 on average). The gain there is not seed luck. On MC-22 no gain can be claimed.
+
+Seed 42 in detail, with bootstrap intervals over the test area:
+
 | Test | Trained on MC-22 only: F1 / AP | Trained on MC-22 + MC-20: F1 / AP | F1 gain (95% CI) |
 |---|---|---|---|
 | **MC-12, unseen by both** (1,914 craters) | 0.59 / 0.64 | **0.73 / 0.70** | +0.14 (0.12–0.16) |
 | MC-20 test tiles (155), region now in training | 0.61 / 0.69 | **0.79 / 0.76** | +0.18 (0.09–0.28) |
 | MC-22 s42 test tiles (119) | 0.68 / 0.65 | 0.71 / 0.66 | +0.03 (−0.02–0.08) |
 
-- On MC-12, recall rises from 0.42 to 0.61, while precision drops from 0.96 to 0.89.
-- **Most of the gain is a threshold that transfers better.** With the best possible threshold for each model, the MC-12 gain shrinks from 0.14 to 0.04 (0.71 → 0.75). The AP gain of 0.06 shows that the ranking improves too.
+- On MC-12, recall rises from 0.39–0.43 to 0.53–0.65 across the seeds, while precision drops from 0.96–0.97 to 0.86–0.94.
+- **Most of the gain is a threshold that transfers better.** With the best possible threshold for each model, the mean MC-12 gain shrinks from 0.15 to 0.04 (0.71 → 0.75). The AP gain of 0.06 shows that the ranking improves too. Both smaller gains also hold for the worst pair of runs.
 - The MC-22-only model reaches a similar F1 with ~25 labeled MC-12 craters and no retraining (0.69, section above).
-- **Limit:** this is one training run per setup. The intervals cover the choice of test area, not the variation between training runs, and only one region pair was tried.
+- **Limit:** three seeds per setup show the spread only roughly. Only one region pair and one draw of tiles were tried.
 
-All other results on this page use the MC-22-only models. Tables: [summary](reports/mixed/summary.csv), [bootstrap](reports/mixed/bootstrap_ci.csv).
+All other results on this page use the MC-22-only models. Tables: [every seed](reports/mixed/seeds.csv), [seed summary](reports/mixed/seeds_summary.csv), [seed 42](reports/mixed/summary.csv), [bootstrap](reports/mixed/bootstrap_ci.csv).
 
 ### Large craters: a second pass at lower resolution
 
@@ -127,9 +139,9 @@ Training took 36–46 minutes per run on a 4-core CPU. Each step, with its optio
 
 ## Limitations
 
-- The test sets on MC-22 are small, and only two split seeds were run.
+- The test sets on MC-22 are small, and only two split seeds were run. The three training seeds of the two-region comparison all use the same split.
 - The catalog is a reference, not ground truth. Diameters of eroded craters are uncertain.
-- At the default threshold the single-region model finds only 42–50% of the craters in a new region, and the two-region model 61% on MC-12. It can't be used there for absolute crater densities or surface ages.
+- At the default threshold the single-region model finds only 42–50% of the craters in a new region, and the two-region model 53–65% on MC-12. It can't be used there for absolute crater densities or surface ages.
 - Craters larger than 50 km are still mostly missed (found: 1 of 19 on MC-12, 9 of 30 on MC-20).
 - Only the smallest YOLO11 model was trained, on CPU.
 
