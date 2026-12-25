@@ -19,4 +19,5 @@ python run_loeo.py --data "$D" --splits "$S" --runs "$R/loeo" --reports "$R/loeo
 python report.py --log "$R/official/log.csv" --official "$R/official_eval/metrics.json" --loeo "$R/loeo_eval" --out "$R/report"
 python analyze_errors.py export --data "$D" --splits "$S" --runs "$R/loeo" --reports "$R/loeo_eval" --events Somalia --out "$R/errors.json"
 python analyze_errors.py render --data "$D" --pack "$R/errors.json" --out "$R/errors"
+python baseline_trees.py --data "$D" --splits "$S" --out "$R/trees" --events Bolivia Somalia --iters 20
 echo "SMOKE TEST OK"

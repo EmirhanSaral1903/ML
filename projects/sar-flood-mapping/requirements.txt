@@ -1,8 +1,9 @@
 # Python >= 3.10
 numpy>=1.24
 pandas>=2.0
-scipy>=1.10                # yalnızca tests/make_synthetic.py
+scipy>=1.10
 matplotlib>=3.7
 rasterio>=1.3              # GeoTIFF okuma
+scikit-learn>=1.3          # ağaç modeli baseline'ı
 torch>=2.1                 # Colab/Kaggle'da zaten kurulu
 segmentation-models-pytorch>=0.3.3   # U-Net; ImageNet ağırlıkları Hugging Face'ten iner
