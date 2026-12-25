@@ -101,7 +101,7 @@ mars-terrain-segmentation/
 **Elle:**
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements.txt pytest
 cd src
 python download_ai4mars.py --out ../data/ai4mars --workers 32              # ~6.1 GB
 python make_splits.py --data ../data/ai4mars --out ../data/splits
