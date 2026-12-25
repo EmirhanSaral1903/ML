@@ -14,5 +14,5 @@ python src/hough_baseline.py --raster $D/synthetic_mars.tif --meta $D/processed/
     --out $D/results/hough_preds.csv --min-r 5 --max-r 70
 python src/evaluate.py --pred $D/results/hough_preds.csv --gt $D/processed/craters_gt.csv \
     --raster $D/synthetic_mars.tif --min-diam-km 1.0 --label Hough --out $D/results/hough_eval
-python -m pytest -q tests/test_onnx.py
+python -m pytest -q tests
 echo "SMOKE TEST OK"
