@@ -60,10 +60,11 @@ A tiled scan with 160 px overlap loses craters larger than ~16 km. [`infer_multi
 | MC-22 s42 | 0.68 → 0.71 | 0.65 → 0.67 | 12 → 12 | 0/6 → 3/6 |
 | MC-22 s7 | 0.80 → 0.81 | 0.76 → 0.77 | 12 → 12 | 0/3 → 1/3 |
 | MC-12 | 0.59 → 0.61 | 0.64 → 0.66 | 38 → 40 | **0.18 → 0.42** (n = 114) |
+| MC-20 | 0.65 → 0.68 | 0.66 → 0.69 | 44 → 50 | **0.16 → 0.47** (n = 134) |
 
 ### How much of the error is an artifact of the metric?
 
-The 1.5 km cut-off is applied separately to detections and catalog. A 1.4 km crater measured as 1.6 km therefore counts as a false positive. `evaluate.py --boundary ignore` matches everything first and applies the cut-off to the catalog diameter only. YOLO's F1 becomes 0.73 / 0.85 / 0.59 (MC-22 s42 / MC-22 s7 / MC-12), and AP becomes 0.73 / 0.85 / 0.69. On MC-22, half of the 12 false positives in each split were caused by the cut-off. The main table keeps the stricter original rule.
+The 1.5 km cut-off is applied separately to detections and catalog. A 1.4 km crater measured as 1.6 km therefore counts as a false positive. `evaluate.py --boundary ignore` matches everything first and applies the cut-off to the catalog diameter only. YOLO's F1 becomes 0.73 / 0.85 / 0.59 / 0.66 (MC-22 s42 / MC-22 s7 / MC-12 / MC-20), and AP becomes 0.73 / 0.85 / 0.69 / 0.72. On MC-22, half of the 12 false positives in each split were caused by the cut-off. The main table keeps the stricter original rule.
 
 ### ONNX and INT8
 
@@ -112,7 +113,7 @@ Training took 36–46 minutes per run on a 4-core CPU. Each step, with its optio
 - The test sets on MC-22 are small, and only two split seeds were run.
 - The catalog is a reference, not ground truth. Diameters of eroded craters are uncertain.
 - At the default threshold the model finds only 42–50% of the craters in a new region. It can't be used there for absolute crater densities or surface ages.
-- Craters larger than 50 km are still mostly missed (1 of 19 on MC-12).
+- Craters larger than 50 km are still mostly missed (found: 1 of 19 on MC-12, 9 of 30 on MC-20).
 - Only the smallest YOLO11 model was trained, on CPU.
 
 ## Sources
