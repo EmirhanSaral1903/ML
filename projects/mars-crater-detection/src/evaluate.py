@@ -47,6 +47,9 @@ def parse_args():
                    help="Katalog tamlık sınırının üstünde tut (Robbins için >= ~1 km)")
     p.add_argument("--center-tol", type=float, default=0.25)
     p.add_argument("--diam-tol", type=float, default=0.25)
+    p.add_argument("--boundary", choices=("strict", "ignore"), default="strict",
+                   help="strict: çap eşiği katalog ve tespitlere ayrı ayrı. ignore: eşleştirme eşiksiz, eşik yalnızca "
+                        "katalog çapına; eşiğin altındaki bir kraterle eşleşen tespit ne TP ne FP sayılır")
     p.add_argument("--score-thr", type=float, default=None,
                    help="Sabit eşik; boşsa F1'i en yüksek yapan eşik seçilir")
     p.add_argument("--bins", type=float, nargs="+", default=list(DEFAULT_BINS))
@@ -116,6 +119,24 @@ def match(pred, gt, center_tol, diam_tol, radius_m):
     return out
 
 
+def match_ignore(pred, gt, min_d, center_tol, diam_tol, radius_m):
+    """Eşik sınırında yapay hata üretmeyen eşleştirme (COCO'daki "ignore" mantığı).
+
+    Bütün tespitler bütün katalogla eşleştirilir. Sonra:
+      katalog çapı >= min_d ile eşleşen            -> TP
+      katalog çapı <  min_d ile eşleşen            -> sayılmaz
+      eşleşmeyen ve tespit çapı >= min_d           -> FP
+      eşleşmeyen ve tespit çapı <  min_d           -> sayılmaz
+    """
+    m = match(pred, gt, center_tol, diam_tol, radius_m)
+    big = (gt["diam_km"] >= min_d).to_numpy()
+    hit = m >= 0
+    keep = np.where(hit, big[m] if len(gt) else False, (pred["diam_km"] >= min_d).to_numpy())
+    new = np.cumsum(big) - 1                       # süzülmüş katalogdaki yeni indeks
+    m2 = np.where(hit, new[m] if len(gt) else -1, -1)
+    return pred[keep].reset_index(drop=True), gt[big].reset_index(drop=True), m2[keep]
+
+
 def pr_curve(scores, is_tp, n_gt):
     order = np.argsort(-scores, kind="stable")
     tp = np.cumsum(is_tp[order])
@@ -147,12 +168,16 @@ def main():
         mask, cell = region_mask(args.split_csv, args.split, src.width, src.height)
         area = mask_area_km2(proj, mask, cell)
 
-    gt = gt[in_mask(mask, cell, gt["cx"], gt["cy"]) & (gt["diam_km"] >= args.min_diam_km)].reset_index(drop=True)
-    pred = pred[in_mask(mask, cell, pred["cx"], pred["cy"]) & (pred["diam_km"] >= args.min_diam_km)].reset_index(drop=True)
-    print(f"Değerlendirme alanı: {area:,.0f} km²  |  katalog: {len(gt):,}  |  tespit: {len(pred):,}")
-
-    m = match(pred, gt, args.center_tol, args.diam_tol, proj.radius_m)
+    gt = gt[in_mask(mask, cell, gt["cx"], gt["cy"])].reset_index(drop=True)
+    pred = pred[in_mask(mask, cell, pred["cx"], pred["cy"])].reset_index(drop=True)
+    if args.boundary == "strict":
+        gt = gt[gt["diam_km"] >= args.min_diam_km].reset_index(drop=True)
+        pred = pred[pred["diam_km"] >= args.min_diam_km].reset_index(drop=True)
+        m = match(pred, gt, args.center_tol, args.diam_tol, proj.radius_m)
+    else:
+        pred, gt, m = match_ignore(pred, gt, args.min_diam_km, args.center_tol, args.diam_tol, proj.radius_m)
     is_tp = m >= 0
+    print(f"Değerlendirme alanı: {area:,.0f} km²  |  katalog: {len(gt):,}  |  tespit: {len(pred):,}")
     sc, prec, rec, ap = pr_curve(pred["score"].to_numpy(), is_tp, len(gt))
 
     if args.score_thr is not None:
@@ -198,7 +223,7 @@ def main():
                   median_abs_rel_diam_err=float(np.median(np.abs(rel_diam_err))) if len(rel_diam_err) else None,
                   median_center_offset_over_D=float(np.median(norm_center)) if len(norm_center) else None,
                   per_bin=per_bin,
-                  params=dict(min_diam_km=args.min_diam_km, center_tol=args.center_tol, diam_tol=args.diam_tol,
+                  params=dict(min_diam_km=args.min_diam_km, center_tol=args.center_tol, diam_tol=args.diam_tol, boundary=args.boundary,
                               split=args.split if args.split_csv else "all"))
     save_json(report, out / "report.json")
     # selected = seçilen eşiğin üstünde; FP = selected & ~tp
