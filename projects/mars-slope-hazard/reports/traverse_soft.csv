@@ -1,0 +1,5 @@
+method,routes,hazard_cells_per_km,hazard_free,detour
+none,237,9.288,0.118,0.0
+slope,237,5.287,0.194,0.099
+hgb,237,4.375,0.241,0.125
+oracle,237,1.708,0.7,0.105
