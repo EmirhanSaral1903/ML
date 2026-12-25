@@ -62,7 +62,7 @@ def main():
             run(cmd)
 
     # Toplama: her olayın test sonucu + tüm olaylar birlikte (piksel sayıları toplanarak)
-    rows, pooled, pooled_flood = [], {}, {}
+    rows, pooled = [], {}
     for ev in a.events:
         m = load_json(Path(a.reports) / ev / "metrics.json")
         for meth, r in m["results"]["test"].items():

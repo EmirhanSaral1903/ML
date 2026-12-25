@@ -1,4 +1,4 @@
-name: docs
+name: checks
 
 on:
   push:
@@ -7,9 +7,10 @@ permissions:
   contents: read
 
 jobs:
-  links:
+  links-and-lint:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
       - run: python3 .github/scripts/check_links.py
+      - run: pipx run ruff==0.16.9 check --select E9,F --exclude '*.ipynb' .
