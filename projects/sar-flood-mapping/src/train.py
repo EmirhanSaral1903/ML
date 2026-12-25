@@ -26,7 +26,7 @@ import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader
 
-from common import IGNORE, counts, load_json, protocol_split, save_json, scores
+from common import IGNORE, counts, load_json, norm_stats, protocol_split, save_json, scores
 from dataset import S1Dataset
 
 
@@ -77,12 +77,12 @@ def main():
     device = torch.device(a.device or ("cuda" if torch.cuda.is_available() else "cpu"))
     amp = device.type == "cuda"
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    stats = load_json(Path(a.splits) / "stats.json")
+    mean, std = norm_stats(load_json(Path(a.splits) / "stats.json"), a.protocol)
     sp = protocol_split(pd.read_csv(Path(a.splits) / "chips.csv"), a.protocol)
     tr_ids, va_ids = sp["train"][:a.limit], sp["val"][:(a.limit // 2 if a.limit else None)]
 
-    tr = S1Dataset(a.data, tr_ids, stats["mean"], stats["std"], crop=a.crop, augment=True, repeat=a.repeat)
-    va = S1Dataset(a.data, va_ids, stats["mean"], stats["std"])
+    tr = S1Dataset(a.data, tr_ids, mean, std, crop=a.crop, augment=True, repeat=a.repeat)
+    va = S1Dataset(a.data, va_ids, mean, std)
     tl = DataLoader(tr, batch_size=a.batch, shuffle=True, num_workers=a.workers, drop_last=True,
                     pin_memory=amp, persistent_workers=a.workers > 0)
     vl = DataLoader(va, batch_size=4, shuffle=False, num_workers=0)
@@ -108,7 +108,7 @@ def main():
     if start >= a.epochs:
         print("Eğitim zaten tamamlanmış."); return
 
-    save_json(vars(a) | {"mean": stats["mean"], "std": stats["std"], "train_ids": tr_ids, "val_ids": va_ids},
+    save_json(vars(a) | {"mean": mean, "std": std, "train_ids": tr_ids, "val_ids": va_ids},
               out / "config.json")
     log_path = out / "log.csv"
     new_log = start == 0 or not log_path.exists()
@@ -135,8 +135,8 @@ def main():
                   f"P {m['precision'] or 0:.3f} R {m['recall'] or 0:.3f}  ({dt:.0f} s)", flush=True)
             if (m["iou"] or 0) > best:
                 best = m["iou"] or 0
-                torch.save({"model": model.state_dict(), "config": vars(a), "mean": stats["mean"],
-                            "std": stats["std"], "epoch": ep, "val": m}, out / "best.pt")
+                torch.save({"model": model.state_dict(), "config": vars(a), "mean": mean,
+                            "std": std, "epoch": ep, "val": m}, out / "best.pt")
             torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
                         "scaler": scaler.state_dict(), "epoch": ep, "best": best}, out / "last.pt")
     print(f"Bitti. En iyi val IoU: {best:.4f} -> {out / 'best.pt'}")
