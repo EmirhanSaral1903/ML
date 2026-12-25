@@ -117,13 +117,16 @@ mars-crater-detection/
 │   ├── infer_large.py        # YOLO ile sahne çıkarımı
 │   ├── infer_multiscale.py   # büyük kraterler için ikinci, küçültülmüş tarama
 │   ├── evaluate.py           # eşleştirme, metrikler, SFD
+│   ├── bootstrap_ci.py       # uzamsal blok bootstrap ile güven aralığı
+│   ├── few_label_threshold.py # yeni bölgede eşik için kaç etiket yeter
+│   ├── mix_regions.py        # birden çok bölgeden karışık eğitim kümesi
 │   ├── inspect_errors.py     # FP/FN örnek kırpıntıları
 │   ├── error_breakdown.py    # FP/FN'lerin nedenlere göre sayısal dağılımı
 │   ├── export_onnx.py        # ONNX FP32 + statik INT8 dışa aktarma
 │   └── benchmark_latency.py  # PyTorch / ONNX Runtime süre ölçümü
 ├── tests/
 │   ├── make_synthetic.py     # yapay kraterli Mars GeoTIFF + katalog üretir
-│   ├── test_*.py             # eşleştirme, ölçek birleştirme ve ONNX birim testleri
+│   ├── test_*.py             # eşleştirme, ONNX, eşik ve bootstrap birim testleri
 │   ├── check_labels.py       # izdüşüm geometrisini sayısal olarak doğrular
 │   └── smoke_test.sh         # boru hattını sentetik veriyle uçtan uca çalıştırır
 ├── data/                     # (git'e girmez)
@@ -564,6 +567,17 @@ Grafikler (PR eğrisi, SFD, çap saçılımı):
 
 **2. Split seed'ine bağlı fark büyük.** YOLO'nun F1'i seed 42'de 0.68, seed 7'de 0.80. Test kümeleri yalnızca ~110 krater içeriyor ve iki seed'in test karolarının sadece 12/36'sı ortak. Bu ölçekte tek bir koşudan "F1 = 0.80" diye rapor vermek yanıltıcı olur. Doğru ifade: "MC-22'de F1 0.68–0.80 aralığında; iki koşu, belirsizlik büyük."
 
+Test alanının seçiminden gelen belirsizliği [`bootstrap_ci.py`](src/bootstrap_ci.py) ölçüyor. Komşu kraterler bağımsız olmadığı için kraterler değil, ~111 km'lik bloklar yeniden örneklendi (10 000 çekiliş, [tablo](reports/bootstrap_ci.csv)):
+
+| Test | YOLO F1 (%95 GA) | Hough F1 (%95 GA) | Fark (%95 GA) | Blok |
+|---|---|---|---|---:|
+| MC-22 s42 | 0.68 (0.50–0.89) | 0.46 (0.25–0.71) | +0.22 (0.08–0.32) | 12 |
+| MC-22 s7 | 0.80 (0.70–0.90) | 0.70 (0.61–0.78) | +0.10 (0.02–0.17) | 12 |
+| MC-12 | 0.59 (0.55–0.63) | 0.40 (0.36–0.45) | +0.19 (0.16–0.21) | 64 |
+| MC-20 | 0.65 (0.61–0.69) | 0.51 (0.47–0.55) | +0.14 (0.12–0.16) | 64 |
+
+YOLO'nun üstünlüğü dört testte de sıfırdan ayrılıyor. MC-22'deki skorların kendisi ise çok belirsiz; 12 blokla bu aralıklar da kaba bir tahmin. Aralıklar yeniden eğitimden gelen belirsizliği içermiyor.
+
 **3. Hough'un validation → test düşüşü, küçük doğrulama kümesinde aşırı ayarlamayı gösteriyor.** Seed 42'de validation F1 = 0.76 idi, testte 0.46'ya düştü. 24 ayar arasından seçim yalnızca 89 kraterlik bir doğrulama kümesine göre yapıldı. YOLO'da da validation–test farkı var (karo bazında mAP50 0.86'dan 0.68'e), ama daha küçük.
 
 **4. Gerçek yanlış pozitif çok az; raporlanan precision olduğundan düşük.** [`error_breakdown.py`](src/error_breakdown.py) sonuçları ([`reports/errors/`](reports/errors/)):
@@ -683,7 +697,7 @@ Asıl kanıt MC-12; MC-22'de büyük krater sayısı çok az. 50 km üstü hâl�
 
 ## 11. Bilinen sınırlamalar
 
-- **Test kümeleri küçük.** MC-22'deki her test kümesinde ~110 krater var ve sonuçlar seed'e göre belirgin şekilde oynuyor (F1 0.68–0.80). İki koşu, belirsizliği nicel olarak vermeye yetmiyor. Güven aralığı için daha fazla seed ya da daha büyük bir bölge gerekiyor.
+- **Test kümeleri küçük.** MC-22'deki her test kümesinde ~110 krater var ve sonuçlar seed'e göre belirgin şekilde oynuyor (F1 0.68–0.80). Blok bootstrap aralığı MC-22'de çok geniş (seed 42: 0.50–0.89, [10.3](#103-yorum)). Yeniden eğitimden gelen belirsizlik için iki koşu yetmez; daha fazla seed gerekiyor.
 - **Hough ayarı küçük bir doğrulama kümesinde yapıldı.** 24 ayar, 89 krater üzerinde karşılaştırıldı. Validation'dan teste düşüş (F1 0.76 → 0.46) bu seçimin gürültüye uyduğunu gösteriyor.
 - **Katalog bir "gerçek" değil, bir referans.** Robbins kataloğu elle oluşturuldu; aşınmış kraterlerde çap ve konum belirsizliği yüksek. Hata analizi, FP'lerin çoğunun katalogdaki bir kraterin üzerinde olduğunu gösterdi. Bunlar eşik ve tolerans sınırı nedeniyle FP sayılıyor, gerçek hata değil.
 - **Çap eşiği iki tarafa ayrı uygulanıyor.** Ana tablolar bu katı ölçütle; etkisi [10.6](#106-çap-eşiğinin-sınır-etkisi)'da ölçüldü (MC-22'de F1 yaklaşık 0.05 düşük çıkıyor).

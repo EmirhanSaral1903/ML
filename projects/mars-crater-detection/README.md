@@ -23,6 +23,15 @@ Craters ≥ 1.5 km, matched on the sphere at scene level. The score threshold wa
 - YOLO beats the classical Hough baseline in every test. The gap in AP is largest on MC-12, where many craters are eroded and have no sharp rim.
 - The median diameter error is about 3%, with no systematic bias.
 - The two MC-22 splits differ by 0.12 in F1. With ~110 craters per test set, a single run would be misleading.
+- Resampling the test area in 111 km blocks gives a 95% interval for the F1 gain over Hough that stays above zero in every test, but the MC-22 scores themselves are very uncertain:
+
+| Test | YOLO F1 (95% CI) | Gain over Hough (95% CI) | Blocks |
+|---|---|---|---:|
+| MC-22 s42 | 0.68 (0.50–0.89) | +0.22 (0.08–0.32) | 12 |
+| MC-22 s7 | 0.80 (0.70–0.90) | +0.10 (0.02–0.17) | 12 |
+| MC-12 | 0.59 (0.55–0.63) | +0.19 (0.16–0.21) | 64 |
+| MC-20 | 0.65 (0.61–0.69) | +0.14 (0.12–0.16) | 64 |
+
 - The model does not transfer cleanly to new regions. Precision stays at 0.95–0.96, but recall drops to 0.42 (MC-12) and 0.50 (MC-20). On MC-12, 61% of the missed craters *were* detected, with scores below the threshold.
 
 ![Evaluation on MC-12](reports/mc12_yolo_eval/evaluation.png)
