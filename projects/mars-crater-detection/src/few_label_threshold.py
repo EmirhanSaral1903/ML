@@ -80,7 +80,7 @@ def main():
         q.grid(color="#e6e6e6", lw=0.8); q.set_axisbelow(True)
         for e in ("top", "right"):
             q.spines[e].set_visible(False)
-    ax[0, 0].set_ylabel("F1 on the rest of the region"); ax[0, 0].legend(frameon=False, loc="lower right", fontsize=9)
+    ax[0, 0].set_ylabel("F1 on the rest of the region"); ax[0, 0].legend(frameon=False, loc="center right", fontsize=9)
     fig.tight_layout(); fig.savefig(out / "few_label_threshold.png")
 
 

@@ -1,0 +1,68 @@
+{
+  "label": "Hough",
+  "area_km2": 770413.785104009,
+  "n_gt": 1542,
+  "n_pred_total": 654,
+  "score_threshold": 0.375,
+  "tp": 540,
+  "fp": 29,
+  "fn": 1002,
+  "precision": 0.9490333919156415,
+  "recall": 0.35019455252918286,
+  "f1": 0.5116058739933681,
+  "ap": 0.3621451688676063,
+  "median_rel_diam_err": -0.031047996480843325,
+  "median_abs_rel_diam_err": 0.0476190476190112,
+  "median_center_offset_over_D": 0.07224287007538538,
+  "per_bin": [
+    {
+      "bin": "[1.5, 3)",
+      "n_gt": 854,
+      "recall": 0.3407494145199063,
+      "n_pred": 334,
+      "precision": 0.9311377245508982
+    },
+    {
+      "bin": "[3, 5)",
+      "n_gt": 221,
+      "recall": 0.669683257918552,
+      "n_pred": 136,
+      "precision": 0.9558823529411765
+    },
+    {
+      "bin": "[5, 10)",
+      "n_gt": 194,
+      "recall": 0.4329896907216495,
+      "n_pred": 81,
+      "precision": 1.0
+    },
+    {
+      "bin": "[10, 20)",
+      "n_gt": 139,
+      "recall": 0.1223021582733813,
+      "n_pred": 18,
+      "precision": 1.0
+    },
+    {
+      "bin": "[20, 50)",
+      "n_gt": 104,
+      "recall": 0.0,
+      "n_pred": 0,
+      "precision": null
+    },
+    {
+      "bin": "[50, 1e+09)",
+      "n_gt": 30,
+      "recall": 0.0,
+      "n_pred": 0,
+      "precision": null
+    }
+  ],
+  "params": {
+    "min_diam_km": 1.5,
+    "center_tol": 0.25,
+    "diam_tol": 0.25,
+    "boundary": "strict",
+    "split": "all"
+  }
+}
