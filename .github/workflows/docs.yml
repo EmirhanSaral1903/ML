@@ -1,0 +1,15 @@
+name: docs
+
+on:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 .github/scripts/check_links.py
