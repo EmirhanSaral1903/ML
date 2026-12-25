@@ -146,6 +146,17 @@ def main():
                       "cells": R["slope"][:, 1].astype(int), **{f"recall_{m}": (v[:, 0] / np.maximum(v[:, 1], 1)).round(3) for m, v in R.items()}})
     L.to_csv(out / "recall_by_steep_share.csv", index=False); print("\n", L.to_string(index=False))
 
+    # 7) Yanlış alarmların kaynağı: CTX modelindeki yapay dikliklerin payı ve sınırda kalan hücreler
+    c = np.zeros(3, np.int64)
+    for s in load_sites(a.data):
+        if s.name in names:
+            h = np.load(Path(a.runs) / f"pred_{best}_s{seed}_{s.name}.npy") >= th[best, seed, s.name]
+            fp = h & ~s.y & s.valid; hi = np.load(Path(a.data) / f"{s.name}.npz")["slope5"]
+            c += fp.sum(), (fp & (s.slope > 15) & (hi < s.slope - 8)).sum(), (fp & (s.frac > 0)).sum()
+    A = pd.DataFrame([dict(method=best, false_alarms=c[0], ctx_much_steeper_than_hirise=round(c[1] / max(c[0], 1), 3),
+                           some_steep_ground_below_10pct=round(c[2] / max(c[0], 1), 3))])
+    A.to_csv(out / "false_alarms.csv", index=False); print("\n", A.to_string(index=False))
+
 
 if __name__ == "__main__":
     main()

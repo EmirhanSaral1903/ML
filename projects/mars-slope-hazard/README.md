@@ -36,6 +36,7 @@ Precision, recall and F1 pool the cells of all sites. AP (average precision) nee
 - **The U-Net does not beat the trees.** It is a small network trained once per fold on about 32 sites. This doesn't show that a larger one couldn't.
 - **The gain is largest where hazards are rare.** On the 16 sites with the fewest hazards, AP rises from 0.54 to 0.63. On the 16 with the most, it goes from 0.89 to 0.92.
 - **Small hazards are still missed.** The best model finds 92% of cells that are more than three-quarters steep, but only 32% of cells that are 10–25% steep ([table](reports/recall_by_steep_share.csv)). A map like this finds slopes and scarps. It doesn't replace HiRISE.
+- **Some false alarms come from the input itself.** CTX terrain models contain artificial steps where stereo matching failed. One of them is a straight step tens of meters high that neither the image nor HiRISE shows, and the model flags it with confidence. In 8.5% of the false alarms CTX claims more than 15° while HiRISE is at least 8° flatter ([table](reports/false_alarms.csv)).
 
 The maps show the two sites where the trees improve F1 most and the two where they hurt it most. Each panel is a crop of up to 240 × 240 cells, while the F1 below it covers the whole site.
 
