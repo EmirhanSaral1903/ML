@@ -99,8 +99,8 @@ def main():
     ax.set_title("Every site tested once by a model that never saw it", loc="left", color=INK, fontsize=11)
     fig.tight_layout(); fig.savefig(out / "per_site_ap.png"); plt.close(fig)
 
-    # 5) Haritalar: U-Net'in eğim eşiğine göre en çok kazandığı / kaybettiği sahalar
-    best = "unet" if "unet" in methods else methods[-1]
+    # 5) Haritalar: en iyi yöntemin eğim eşiğine göre en çok kazandığı ve kaybettiği (ya da en az kazandığı) sahalar
+    best = S[[m for m in methods if m != "slope"]].mean().idxmax()
     gain = (F[f"f1_{best}"] - F["f1_slope"]).sort_values()
     pick = [*gain.index[::-1][:a.maps - a.maps // 2], *gain.index[:a.maps // 2]]
     seed = min(d[best]); sites = {s.name: s for s in load_sites(a.data) if s.name in pick}
@@ -132,6 +132,19 @@ def main():
     fig.legend([plt.Rectangle((0, 0), 1, 1, color=c) for c in cm.colors[1:]], ["hit", "false alarm", "missed hazard"],
                loc="lower center", ncol=3, frameon=False)
     fig.tight_layout(rect=(0, 0.03, 1, 1)); fig.savefig(out / "maps.png"); plt.close(fig)
+
+    # 6) Hangi tehlikeler kaçıyor: hücredeki dik alan oranına göre recall (en yüksek F1 eşiği)
+    b = np.array([0.1, 0.25, 0.5, 0.75, 1.01]); R = {m: np.zeros((len(b) - 1, 2)) for m in ("slope", best)}
+    for s in load_sites(a.data):
+        if s.name in names:
+            for m in R:
+                q = s.slope if m == "slope" else np.load(Path(a.runs) / f"pred_{m}_s{seed}_{s.name}.npy")
+                h = q >= th[m, seed if m != "slope" else min(d["slope"]), s.name]
+                for i in range(len(b) - 1):
+                    k = s.valid & (s.frac >= b[i]) & (s.frac < b[i + 1]); R[m][i] += (h & k).sum(), k.sum()
+    L = pd.DataFrame({"steep_share_of_cell": [f"{100 * x:.0f}-{min(100 * y, 100):.0f}%" for x, y in zip(b, b[1:])],
+                      "cells": R["slope"][:, 1].astype(int), **{f"recall_{m}": (v[:, 0] / np.maximum(v[:, 1], 1)).round(3) for m, v in R.items()}})
+    L.to_csv(out / "recall_by_steep_share.csv", index=False); print("\n", L.to_string(index=False))
 
 
 if __name__ == "__main__":

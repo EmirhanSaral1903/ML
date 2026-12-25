@@ -1,0 +1,112 @@
+# Mars slope hazard from CTX terrain models
+
+**English** | [Türkçe](README.tr.md)
+
+Slopes that stop a rover or tip a lander are often shorter than the grid of a global-coverage terrain model. HiRISE resolves them at about 1 m but covers only a few percent of Mars. CTX images cover almost the whole planet, and the terrain models made from them have 20 m cells.
+
+**Question:** how well can the slope hazard that HiRISE sees be predicted from CTX alone, and does machine learning add anything over a threshold on the CTX slope?
+
+A 20 m cell is called hazardous if at least 10% of it is steeper than 15° in the HiRISE terrain model at about 5 m. The label comes from a different camera than the input, so it can't be computed from the input.
+
+## Results
+
+48 sites, each at least 5° (about 300 km) from the others. Every site is tested once by a model that never saw it. In total 9.86 million cells, 22.5% of them hazardous.
+
+| Method | Precision | Recall | F1 | Mean AP per site |
+|---|---:|---:|---:|---:|
+| CTX slope ≥ 15°, used directly | 0.94 | 0.56 | 0.70 | 0.718 |
+| CTX slope, threshold chosen on validation (8–12°) | 0.79 | 0.71 | 0.75 | 0.718 |
+| Boosted trees, terrain model only | 0.80 | 0.71 | 0.75 | 0.746 |
+| **Boosted trees, terrain model + image** | 0.83 | 0.74 | **0.78** | **0.780** |
+| U-Net, terrain model + image | 0.79 | 0.76 | 0.78 | 0.766 |
+
+Precision, recall and F1 pool the cells of all sites. AP (average precision) needs no threshold and is averaged over sites, so large sites don't dominate.
+
+![Average precision per site](reports/per_site_ap.png)
+
+| Comparison (AP per site) | Mean difference | 95% CI | Better on |
+|---|---:|---|---:|
+| Trees with image − slope threshold | +0.062 | +0.045 to +0.083 | 47 of 48 sites |
+| Trees with image − trees without image | +0.034 | +0.022 to +0.048 | 45 of 48 |
+| U-Net − slope threshold | +0.048 | +0.032 to +0.066 | 44 of 48 |
+| U-Net − trees with image | −0.014 | −0.023 to −0.005 | 12 of 48 |
+
+- **Learning helps on almost every site, but the gain is modest.** Slope alone already explains most of what can be predicted.
+- **The image adds information that the terrain model lacks.** About half of the gain disappears without it. A plausible reason is that small steep features cast shading in the image even when stereo matching smooths them away, but I didn't test this.
+- **The U-Net does not beat the trees.** It is a small network trained once per fold on about 32 sites. This doesn't show that a larger one couldn't.
+- **The gain is largest where hazards are rare.** On the 16 sites with the fewest hazards, AP rises from 0.54 to 0.63. On the 16 with the most, it goes from 0.89 to 0.92.
+- **Small hazards are still missed.** The best model finds 92% of cells that are more than three-quarters steep, but only 32% of cells that are 10–25% steep ([table](reports/recall_by_steep_share.csv)). A map like this finds slopes and scarps. It doesn't replace HiRISE.
+
+The maps show the two sites where the trees improve F1 most and the two where they hurt it most. Each panel is a crop of up to 240 × 240 cells, while the F1 below it covers the whole site.
+
+![Hazard maps](reports/maps.png)
+
+Blue: hazard found, orange: false alarm, black: hazard missed.
+
+### Does a better map give a better route?
+
+For each site, 5 random start–goal pairs at least 2 km apart are connected with the cheapest path, where a cell flagged as hazardous costs 20 times its length. The route is planned on the predicted map and checked on the HiRISE map (Dijkstra, 8 neighbors).
+
+| Map used for planning | Hazardous cells per km | Routes with no hazard | Detour |
+|---|---:|---:|---:|
+| none (straight as possible) | 9.3 | 12% | 0% |
+| CTX slope, max-F1 threshold | 6.8 | 14% | 9% |
+| Boosted trees, max-F1 threshold | 6.0 | 15% | 8% |
+| CTX slope, 95%-recall threshold | 6.2 | 14% | 23% |
+| **Boosted trees, 95%-recall threshold** | **4.9** | **24%** | 21% |
+| HiRISE itself (upper bound) | 1.7 | 70% | 11% |
+
+- At the cautious threshold, routes planned on the learned map cross 10 fewer hazardous cells each than routes planned on the slope map (95% CI 7 to 14, resampling sites), with a similar detour.
+- The remaining distance to the HiRISE row is the cost of planning with 20 m data. Three out of four routes still cross at least one hazardous cell.
+
+### The two terrain models are not aligned
+
+Before any learning, the HiRISE model had to be shifted by a **median of 250 m (up to 717 m)** to match CTX. The north–south part of the shift grows with latitude (Spearman 0.75). I don't know the cause.
+
+Skipping this step lowers the mean per-site AP of the CTX slope from 0.72 to 0.53, a bigger effect than any model choice here. The labels would simply sit on the wrong cells.
+
+![Offset and slope bias](reports/coregistration_and_bias.png)
+
+CTX also flattens terrain. Where HiRISE measures 5–10°, the median CTX slope is 26% lower. So using the 15° limit directly on CTX finds only 56% of the hazardous cells. A CTX threshold of 8° finds 80% and wrongly flags 12% of the safe cells ([table](reports/ctx_threshold.csv)).
+
+### With a 25° limit
+
+The same comparison with hazard defined as steeper than 25° gives the same picture. Hazardous cells drop to 9.6%, the slope threshold reaches a mean AP of 0.567 and the trees 0.635 (+0.068, 95% CI +0.050 to +0.088, better on 42 of 48 sites).
+
+## Method
+
+1. **Site selection.** Random HiRISE terrain models between 50° S and 50° N from the USGS archive, at least 5° apart, each paired with a CTX model that covers it. Only the needed windows are read from the cloud-optimized files.
+2. **Co-registration.** Both models are high-pass filtered and matched by normalized cross-correlation within ±1.2 km. Sites with correlation below 0.7 or a residual shift are dropped.
+3. **Label.** Slope is computed with Horn's 3×3 method on a ~5 m grid. East–west spacing is corrected with cos(latitude).
+4. **Models.** Boosted trees use 15 features (slope at several scales, roughness, relative height, curvature, image texture). The U-Net is small and gets 6 channels.
+5. **Validation.** 5 folds over sites. In each fold, 6 sites are set aside for thresholds and early stopping. Confidence intervals resample sites and not cells, because neighboring cells aren't independent.
+
+## Run it
+
+```bash
+pip install -r requirements.txt pytest
+bash tests/smoke_test.sh                                   # unit tests + synthetic sites, no download
+
+python src/build_dataset.py --out data/sites --n-sites 48  # streams from the USGS archive
+python src/run_cv.py --methods slope hgb hgb_dem --save-preds
+python src/run_cv.py --methods unet --save-preds           # 25-60 min on 4 CPU cores
+python src/report.py && python src/analysis.py
+python src/traverse.py && python src/traverse.py --point r95
+python src/run_cv.py --methods slope hgb --thr 25 --out runs/thr25
+```
+
+## Limitations
+
+- **The sites are not a random sample of Mars.** HiRISE models exist where scientists or landing-site teams asked for them.
+- **The selection favors textured terrain.** Of 96 candidates, 21 were dropped for low correlation, 13 had no CTX model and 12 failed for other reasons. Smooth plains correlate poorly, so they are underrepresented.
+- **The hazard definition is mine.** 15° and 10% are reasonable round numbers, not a mission requirement. Rocks, sand and roughness below 5 m are not covered.
+- **HiRISE is treated as truth.** Its own stereo-matching errors end up in the labels.
+- The route test ignores vehicle size, turning and heading-dependent slope.
+- This is a learning project. Don't use it for real landing-site decisions.
+
+## Sources
+
+- USGS Astrogeology, [Analysis Ready Data](https://stac.astrogeology.usgs.gov/): controlled HiRISE and CTX terrain models and orthoimages.
+- A. S. McEwen et al., "Mars Reconnaissance Orbiter's High Resolution Imaging Science Experiment (HiRISE)," *JGR Planets*, 112, E05S02, 2007.
+- M. C. Malin et al., "Context Camera Investigation on board the Mars Reconnaissance Orbiter," *JGR Planets*, 112, E05S04, 2007.
+- B. K. P. Horn, "Hill shading and the reflectance map," *Proceedings of the IEEE*, 69(1), 14–47, 1981.
