@@ -1,0 +1,7 @@
+event,official_split,chips,unet_loeo_iou,otsu_given_iou,thr_vh_iou,unet_official_seed42,unet_official_seed1,unet_official_seed2
+India,test,14,0.680,0.704,0.570,0.678,0.702,0.665
+India,valid,14,0.588,0.632,0.550,0.670,0.674,0.662
+India,train,40,0.300,0.316,0.242,,,
+Somalia,test,6,0.334,0.367,0.258,0.611,0.566,0.566
+Somalia,valid,5,0.052,0.092,0.092,0.021,0.067,0.014
+Somalia,train,15,0.223,0.134,0.128,,,
