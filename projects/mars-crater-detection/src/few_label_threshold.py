@@ -25,13 +25,13 @@ import pandas as pd
 GRID = np.round(np.arange(0.05, 0.951, 0.01), 2)
 
 
-def block_counts(folder, thresholds, n_side):
+def block_counts(folder, thresholds, n_side, size=None):
     """(blok, eşik) başına TP ve FP; blok başına katalog krateri."""
     p, g = pd.read_csv(Path(folder) / "matches.csv"), pd.read_csv(Path(folder) / "gt_matches.csv")
     # TP, tespitin değil katalog kraterinin bloğuna yazılır; böylece TP + FN = blok kraterleri
     hit = p.tp.to_numpy(bool); cx, cy = p.cx.to_numpy().copy(), p.cy.to_numpy().copy()
     cx[hit], cy[hit] = g.cx.to_numpy()[p.matched_gt[hit]], g.cy.to_numpy()[p.matched_gt[hit]]
-    size = max(p[["cx", "cy"]].max().max(), g[["cx", "cy"]].max().max()) + 1
+    size = size or max(p[["cx", "cy"]].max().max(), g[["cx", "cy"]].max().max()) + 1
     b = lambda x, y: (np.clip(y, 0, size - 1) * n_side // size).astype(int) * n_side + (np.clip(x, 0, size - 1) * n_side // size).astype(int)
     pb, gb, n = b(cx, cy), b(g.cx.to_numpy(), g.cy.to_numpy()), n_side ** 2
     s = p.score.to_numpy()
