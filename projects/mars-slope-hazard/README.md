@@ -54,10 +54,13 @@ For each site, 5 random start–goal pairs at least 2 km apart are connected wit
 | CTX slope, max-F1 threshold | 6.8 | 14% | 9% |
 | Boosted trees, max-F1 threshold | 6.0 | 15% | 8% |
 | CTX slope, 95%-recall threshold | 6.2 | 14% | 23% |
-| **Boosted trees, 95%-recall threshold** | **4.9** | **24%** | 21% |
+| Boosted trees, 95%-recall threshold | 4.9 | 24% | 21% |
+| CTX slope, cost proportional to probability | 5.3 | 19% | 10% |
+| **Boosted trees, cost proportional to probability** | **4.4** | **24%** | 13% |
 | HiRISE itself (upper bound) | 1.7 | 70% | 11% |
 
-- At the cautious threshold, routes planned on the learned map cross 10 fewer hazardous cells each than routes planned on the slope map (95% CI 7 to 14, resampling sites), with a similar detour.
+- **Don't threshold the map before planning.** Using the predicted probability directly as a cost beats both thresholds for the trees: fewer hazardous cells than the cautious threshold, with a detour of 13% instead of 21%. Slope is turned into a probability with a monotonic curve fitted on the training sites.
+- With probability costs, the learned map saves 5 hazardous cells per route compared with the slope map (95% CI 4 to 7). At the cautious threshold, routes planned on the learned map cross 10 fewer hazardous cells each than routes planned on the slope map (95% CI 7 to 14, resampling sites), with a similar detour.
 - The remaining distance to the HiRISE row is the cost of planning with 20 m data. Three out of four routes still cross at least one hazardous cell.
 
 ### The two terrain models are not aligned
@@ -94,7 +97,7 @@ python src/build_dataset.py --out data/sites --n-sites 48  # streams from the US
 python src/run_cv.py --methods slope hgb hgb_dem --save-preds
 python src/run_cv.py --methods unet --save-preds           # 25-60 min on 4 CPU cores
 python src/report.py && python src/analysis.py
-python src/traverse.py && python src/traverse.py --point r95
+for p in f1 r95 soft; do python src/traverse.py --point $p; done
 python src/run_cv.py --methods slope hgb --thr 25 --out runs/thr25
 ```
 

@@ -54,10 +54,13 @@ Her sahada, aralarında en az 2 km olan 5 rastgele başlangıç–hedef çifti e
 | CTX eğimi, en yüksek F1 eşiği | 6.8 | %14 | %9 |
 | Ağaç modeli, en yüksek F1 eşiği | 6.0 | %15 | %8 |
 | CTX eğimi, %95 recall eşiği | 6.2 | %14 | %23 |
-| **Ağaç modeli, %95 recall eşiği** | **4.9** | **%24** | %21 |
+| Ağaç modeli, %95 recall eşiği | 4.9 | %24 | %21 |
+| CTX eğimi, olasılıkla orantılı maliyet | 5.3 | %19 | %10 |
+| **Ağaç modeli, olasılıkla orantılı maliyet** | **4.4** | **%24** | %13 |
 | HiRISE'ın kendisi (üst sınır) | 1.7 | %70 | %11 |
 
-- Temkinli eşikte, öğrenilmiş haritayla planlanan rotalar eğim haritasıyla planlananlara göre rota başına 10 tehlikeli hücre daha az geçiyor (%95 GA 7–14, sahalar yeniden örneklendi). Yol uzaması benzer.
+- **Haritayı planlamadan önce eşiklememek daha iyi.** Tahmin edilen olasılığı doğrudan maliyet olarak kullanmak, ağaç modelinde iki eşikten de iyi: temkinli eşikten daha az tehlikeli hücre ve %21 yerine %13 uzama. Eğim, eğitim sahalarında öğrenilen monoton bir eğriyle olasılığa çevriliyor.
+- Olasılık maliyetiyle, öğrenilmiş harita eğim haritasına göre rota başına 5 tehlikeli hücre kazandırıyor (%95 GA 4–7). Temkinli eşikte, öğrenilmiş haritayla planlanan rotalar eğim haritasıyla planlananlara göre rota başına 10 tehlikeli hücre daha az geçiyor (%95 GA 7–14, sahalar yeniden örneklendi). Yol uzaması benzer.
 - HiRISE satırına kalan mesafe, 20 m'lik veriyle planlamanın bedeli. Dört rotadan üçü hâlâ en az bir tehlikeli hücreden geçiyor.
 
 ### İki arazi modeli üst üste oturmuyor
@@ -94,7 +97,7 @@ python src/build_dataset.py --out data/sites --n-sites 48  # USGS arşivinden ok
 python src/run_cv.py --methods slope hgb hgb_dem --save-preds
 python src/run_cv.py --methods unet --save-preds           # 4 CPU çekirdeğinde 25-60 dk
 python src/report.py && python src/analysis.py
-python src/traverse.py && python src/traverse.py --point r95
+for p in f1 r95 soft; do python src/traverse.py --point $p; done
 python src/run_cv.py --methods slope hgb --thr 25 --out runs/thr25
 ```
 

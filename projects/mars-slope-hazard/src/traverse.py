@@ -123,7 +123,7 @@ def main():
                                 hazard_free=("hazard_cells", lambda x: (x == 0).mean()), base=("base_km", "sum"))
     g["hazard_cells_per_km"] = g.hazard_cells / g.km; g["detour"] = g.km / g.base - 1
     g = g.loc[["none", *a.methods, "oracle"], ["routes", "hazard_cells_per_km", "hazard_free", "detour"]].round(3)
-    g.to_csv(out / f"traverse_{a.point}.csv"); d.round(3).to_csv(out / f"traverse_routes_{a.point}.csv", index=False)
+    g.to_csv(out / f"traverse_{a.point}.csv"); d.round(3).to_csv(Path(a.runs) / f"traverse_routes_{a.point}.csv", index=False)
     print(g.to_string())
     # Belirsizlik: saha bazında eşleştirilmiş bootstrap, rota başına tehlikeli hücre farkı
     q = d.pivot_table(index="site", columns="method", values="hazard_cells", aggfunc="mean")
