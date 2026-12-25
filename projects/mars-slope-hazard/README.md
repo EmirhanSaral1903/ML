@@ -75,6 +75,12 @@ Skipping this step lowers the mean per-site AP of the CTX slope from 0.72 to 0.5
 
 CTX also flattens terrain. Where HiRISE measures 5–10°, the median CTX slope is 26% lower. So using the 15° limit directly on CTX finds only 56% of the hazardous cells. A CTX threshold of 8° finds 80% and wrongly flags 12% of the safe cells ([table](reports/ctx_threshold.csv)).
 
+### Would more sites help?
+
+Probably not much, for this model. With the same test sites, the mean AP gain over the slope is +0.013 with 2 training sites, +0.051 with 8, +0.058 with 16 and +0.062 with about 32. Doubling from 16 to 32 adds only 0.004 (95% CI 0.001 to 0.007). Better inputs or features are a more promising direction than more of the same data. The curve was measured for the trees only, and a U-Net may need more data.
+
+![Learning curve](reports/learning_curve.png)
+
 ### With a 25° limit
 
 The same comparison with hazard defined as steeper than 25° gives the same picture. Hazardous cells drop to 9.6%, the slope threshold reaches a mean AP of 0.567 and the trees 0.635 (+0.068, 95% CI +0.050 to +0.088, better on 42 of 48 sites).
@@ -98,6 +104,7 @@ python src/run_cv.py --methods slope hgb hgb_dem --save-preds
 python src/run_cv.py --methods unet --save-preds           # 25-60 min on 4 CPU cores
 python src/report.py && python src/analysis.py
 for p in f1 r95 soft; do python src/traverse.py --point $p; done
+python src/learning_curve.py
 python src/run_cv.py --methods slope hgb --thr 25 --out runs/thr25
 ```
 
