@@ -1,33 +1,47 @@
 # ML
 
-Makine öğrenmesi çalışmalarım: temel algoritmaların sıfırdan uygulamaları, kurs alıştırmaları ve uzaktan algılama / gezegen haritacılığı odaklı projeler.
+[![tests](https://github.com/EmirhanSaral1903/ML/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/EmirhanSaral1903/ML/actions/workflows/tests.yml)
 
-## Öne çıkan projeler
+**English** | [Türkçe](README.tr.md)
 
-| Proje | Konu | Durum |
-|---|---|---|
-| [Mars Krater Tespiti](projects/mars-crater-detection/) | THEMIS IR mozaiği + Robbins krater kataloğu ile YOLO tabanlı krater tespiti; izdüşüm farkındalıklı etiket üretimi, uzamsal doğrulama, boyut–frekans dağılımı analizi | MC-22 Mare Tyrrhenum'da eğitildi; YOLO11n F1 0.68–0.80 (Hough 0.46–0.70); MC-12 Arabia'da bölgeler arası test F1 0.59 |
-| [Mars Rover Zemin Segmentasyonu](projects/mars-terrain-segmentation/) | AI4Mars (Curiosity Navcam) ile toprak / ana kaya / kum / büyük kaya semantik segmentasyonu; sol'e göre gruplu doğrulama, Random Forest baseline'a karşı U-Net, uzman etiketli testte mIoU | Uzman etiketli testte U-Net mIoU 0.674 (Random Forest 0.372); toprak / ana kaya / kum IoU 0.81–0.92, büyük kaya 0.11 |
-| [SAR ile Sel Haritalama](projects/sar-flood-mapping/) | Sentinel-1 radar (VV/VH) ile su segmentasyonu, Sen1Floods11; klasik eşikleme ve Otsu'ya karşı U-Net, 11 sel olayıyla olaylar arası çapraz test, kalıcı su / sel suyu ayrımı | Tamamlandı: olaylar arası testte U-Net IoU 0.60, en iyi klasik yöntem 0.50; 11 olayın 9'unda U-Net önde |
+Machine learning projects in remote sensing and planetary mapping, by Emirhan Saral, a Geomatics Engineering student at Gebze Technical University.
 
-## Depo yapısı
+Every project follows the same rules: a simple classical baseline to beat, test data that is separated by region, day or event, thresholds chosen on validation data only, and an error analysis that says where the model fails.
+
+## Projects
+
+<!-- PROJECTS -->
+### [Mars crater detection](projects/mars-crater-detection/)
+
+YOLO on 100 m/px THEMIS thermal images, with labels generated from the Robbins crater catalog through the map projection. F1 is 0.68–0.80 against 0.46–0.70 for a Hough baseline, and 0.59 against 0.40 in a region never seen in training. Also covers ONNX/INT8 export, including what quantization costs at a fixed threshold.
+
+### [Mars rover terrain segmentation](projects/mars-terrain-segmentation/)
+
+U-Net on Curiosity Navcam images (AI4Mars), tested on expert labels. mIoU is 0.674 against 0.372 for a Random Forest. Soil, bedrock and sand reach IoU 0.81–0.92. Big rocks fail at 0.11, and the README analyzes why.
+
+### [Flood mapping with Sentinel-1 radar](projects/sar-flood-mapping/)
+
+Water segmentation on Sen1Floods11, with each of the 11 flood events held out in turn. The U-Net reaches a pooled IoU of 0.60 against 0.50 for the best classical method and wins on 9 of 11 events. Measures how optimistic the dataset's official split is.
+
+## Repository
 
 ```
 ML/
-├── projects/       # Portföy projeleri; her birinin kendi README'si, kodu ve requirements.txt dosyası var
-├── fundamentals/   # Algoritmaların NumPy ile sıfırdan uygulamaları
-├── courses/        # Kurs ve kitap alıştırmaları (kaynağı belirtilerek)
-└── notes/          # Kavram notları ve türetimler (Markdown)
+├── projects/       # portfolio projects, each with its own README, code and requirements.txt
+├── fundamentals/   # algorithms from scratch with NumPy (planned)
+├── courses/        # course and book exercises, with sources
+└── notes/          # concept notes and derivations
 ```
 
-## Kurallar
+- **Data, model weights and raw outputs are not committed.** Each README explains how to get the data. Result tables and figures are under `reports/`.
+- **Each project has its own `requirements.txt`** and fixed random seeds.
+- **Every push runs all projects end to end on synthetic data** ([workflow](.github/workflows/tests.yml)). This checks that the code works. It doesn't reproduce the reported scores.
+- Notebook outputs are cleared before committing, and permanent code lives in `src/`.
+- API keys stay in `.env`, which is never committed.
+- Code and data from team projects (KIRAY, Rover) are not published here without explicit permission.
 
-- **Veri, model ağırlıkları ve çıktılar depoya girmez** (`.gitignore`). Her proje README'si verinin nereden ve nasıl indirileceğini anlatır.
-- Her proje kendi `requirements.txt` dosyasını içerir ve random seed'leri sabitler.
-- Notebook'lar keşif için kullanılır. Kalıcı kod `src/` altında `.py` dosyalarına taşınır. Notebook çıktıları commit'ten önce temizlenir (`pip install nbstripout && nbstripout --install`).
-- API anahtarları `.env` dosyasında tutulur; bu dosya asla commit edilmez.
-- Takım projelerinden (KIRAY, Rover) kod ve veri, açık izin olmadan bu depoya konmaz.
+Code comments and the detailed READMEs (`README.tr.md`) are in Turkish.
 
-## Lisans
+## License
 
-Kod [MIT](LICENSE) lisansıyla dağıtılır. Üçüncü taraf veri, görsel ve kütüphaneler kendi lisanslarına tabidir.
+Code is released under the [MIT license](LICENSE). Third-party data, images and libraries keep their own licenses.
