@@ -18,7 +18,7 @@ A 20 m cell is called hazardous if at least 10% of it is steeper than 15° in th
 | CTX slope, threshold chosen on validation (8–12°) | 0.79 | 0.71 | 0.75 | 0.718 |
 | Boosted trees, terrain model only | 0.80 | 0.71 | 0.75 | 0.746 |
 | **Boosted trees, terrain model + image** | 0.83 | 0.74 | **0.78** | **0.780** |
-| U-Net, terrain model + image | 0.79 | 0.76 | 0.78 | 0.766 |
+| U-Net, terrain model + image (mean of 3 seeds) | 0.79 | 0.75 | 0.77 | 0.769 |
 
 Precision, recall and F1 pool the cells of all sites. AP (average precision) needs no threshold and is averaged over sites, so large sites don't dominate.
 
@@ -28,12 +28,12 @@ Precision, recall and F1 pool the cells of all sites. AP (average precision) nee
 |---|---:|---|---:|
 | Trees with image − slope threshold | +0.062 | +0.045 to +0.083 | 47 of 48 sites |
 | Trees with image − trees without image | +0.034 | +0.022 to +0.048 | 45 of 48 |
-| U-Net − slope threshold | +0.048 | +0.032 to +0.066 | 44 of 48 |
-| U-Net − trees with image | −0.014 | −0.023 to −0.005 | 12 of 48 |
+| U-Net − slope threshold | +0.051 | +0.034 to +0.071 | 46 of 48 |
+| U-Net − trees with image | −0.011 | −0.018 to −0.004 | 12 of 48 |
 
 - **Learning helps on almost every site, but the gain is modest.** Slope alone already explains most of what can be predicted.
 - **The image adds information that the terrain model lacks.** About half of the gain disappears without it. A plausible reason is that small steep features cast shading in the image even when stereo matching smooths them away, but I didn't test this.
-- **The U-Net does not beat the trees.** It is a small network trained once per fold on about 32 sites. This doesn't show that a larger one couldn't.
+- **The U-Net does not beat the trees, with any of three seeds.** Its mean AP is 0.766, 0.771 and 0.771 for seeds 0, 1 and 2, always below the trees, and each run's 95% CI against the trees excludes zero. The trees hardly depend on the seed: 0.780 in all three runs. The gap is small, about 0.01 AP. It is a small network trained on about 32 sites, so this doesn't show that a larger one couldn't win.
 - **The gain is largest where hazards are rare.** On the 16 sites with the fewest hazards, AP rises from 0.54 to 0.63. On the 16 with the most, it goes from 0.89 to 0.92.
 - **Small hazards are still missed.** The best model finds 92% of cells that are more than three-quarters steep, but only 32% of cells that are 10–25% steep ([table](reports/recall_by_steep_share.csv)). A map like this finds slopes and scarps. It doesn't replace HiRISE.
 - **Some false alarms come from the input itself.** CTX terrain models contain artificial steps where stereo matching failed. One of them is a straight step tens of meters high that neither the image nor HiRISE shows, and the model flags it with confidence. In 8.5% of the false alarms CTX claims more than 15° while HiRISE is at least 8° flatter ([table](reports/false_alarms.csv)).
@@ -101,7 +101,8 @@ bash tests/smoke_test.sh                                   # unit tests + synthe
 
 python src/build_dataset.py --out data/sites --n-sites 48  # streams from the USGS archive
 python src/run_cv.py --methods slope hgb hgb_dem --save-preds
-python src/run_cv.py --methods unet --save-preds           # 25-60 min on 4 CPU cores
+for s in 0 1 2; do python src/run_cv.py --methods unet --seed $s --save-preds; done   # 15-60 min per seed on 4 CPU cores
+for s in 1 2; do python src/run_cv.py --methods hgb --seed $s --out runs/hgb_seeds; done   # seed check for the trees, not in the tables
 python src/report.py && python src/analysis.py
 for p in f1 r95 soft; do python src/traverse.py --point $p; done
 python src/learning_curve.py

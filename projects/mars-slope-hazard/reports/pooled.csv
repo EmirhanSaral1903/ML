@@ -1,10 +1,10 @@
-method,operating_point,seeds,precision,recall,f1,safe_kept,f1_range
-slope,fixed 15°,1,0.936,0.564,0.704,0.989,0.704–0.704
-slope,max F1 on validation,1,0.792,0.705,0.746,0.946,0.746–0.746
-slope,95% recall on validation,1,0.335,0.925,0.492,0.467,0.492–0.492
-hgb_dem,max F1 on validation,1,0.795,0.713,0.751,0.947,0.751–0.751
-hgb_dem,95% recall on validation,1,0.406,0.928,0.565,0.605,0.565–0.565
-hgb,max F1 on validation,1,0.825,0.744,0.782,0.954,0.782–0.782
-hgb,95% recall on validation,1,0.437,0.933,0.595,0.65,0.595–0.595
-unet,max F1 on validation,1,0.792,0.759,0.775,0.942,0.775–0.775
-unet,95% recall on validation,1,0.428,0.937,0.588,0.637,0.588–0.588
+method,operating_point,seeds,precision,recall,f1,safe_kept,f1_range,ap_range
+slope,fixed 15°,1,0.936,0.564,0.704,0.989,0.704–0.704,0.718–0.718
+slope,max F1 on validation,1,0.792,0.705,0.746,0.946,0.746–0.746,0.718–0.718
+slope,95% recall on validation,1,0.335,0.925,0.492,0.467,0.492–0.492,0.718–0.718
+hgb_dem,max F1 on validation,1,0.795,0.713,0.751,0.947,0.751–0.751,0.746–0.746
+hgb_dem,95% recall on validation,1,0.406,0.928,0.565,0.605,0.565–0.565,0.746–0.746
+hgb,max F1 on validation,1,0.825,0.744,0.782,0.954,0.782–0.782,0.780–0.780
+hgb,95% recall on validation,1,0.437,0.933,0.595,0.65,0.595–0.595,0.780–0.780
+unet,max F1 on validation,3,0.794,0.755,0.774,0.943,0.772–0.775,0.766–0.771
+unet,95% recall on validation,3,0.427,0.935,0.586,0.635,0.582–0.589,0.766–0.771

@@ -18,7 +18,7 @@ Birbirinden en az 5° (yaklaşık 300 km) uzak 48 saha. Her saha, onu hiç görm
 | CTX eğimi, eşik doğrulamada seçildi (8–12°) | 0.79 | 0.71 | 0.75 | 0.718 |
 | Ağaç modeli, yalnızca arazi modeli | 0.80 | 0.71 | 0.75 | 0.746 |
 | **Ağaç modeli, arazi modeli + görüntü** | 0.83 | 0.74 | **0.78** | **0.780** |
-| U-Net, arazi modeli + görüntü | 0.79 | 0.76 | 0.78 | 0.766 |
+| U-Net, arazi modeli + görüntü (3 tohumun ortalaması) | 0.79 | 0.75 | 0.77 | 0.769 |
 
 Precision, recall ve F1 bütün sahaların hücreleri birlikte sayılarak hesaplandı. AP eşik gerektirmez ve sahalar üzerinden ortalanır; böylece büyük sahalar sonucu tek başına belirlemez.
 
@@ -28,12 +28,12 @@ Precision, recall ve F1 bütün sahaların hücreleri birlikte sayılarak hesapl
 |---|---:|---|---:|
 | Görüntülü ağaç − eğim eşiği | +0.062 | +0.045 … +0.083 | 47 / 48 |
 | Görüntülü ağaç − görüntüsüz ağaç | +0.034 | +0.022 … +0.048 | 45 / 48 |
-| U-Net − eğim eşiği | +0.048 | +0.032 … +0.066 | 44 / 48 |
-| U-Net − görüntülü ağaç | −0.014 | −0.023 … −0.005 | 12 / 48 |
+| U-Net − eğim eşiği | +0.051 | +0.034 … +0.071 | 46 / 48 |
+| U-Net − görüntülü ağaç | −0.011 | −0.018 … −0.004 | 12 / 48 |
 
 - **Öğrenme neredeyse her sahada işe yarıyor, ama kazanç ölçülü.** Tahmin edilebilecek olanın çoğunu eğim zaten tek başına açıklıyor.
 - **Görüntü, arazi modelinde olmayan bilgi taşıyor.** Görüntü çıkarılınca kazancın yaklaşık yarısı kayboluyor. Olası neden, stereo eşlemenin düzleştirdiği küçük dik şekillerin görüntüde hâlâ gölge oluşturması; bunu sınamadım.
-- **U-Net ağaç modelini geçemiyor.** Yaklaşık 32 sahayla, kat başına bir kez eğitilmiş küçük bir ağ. Bu, daha büyük bir ağın geçemeyeceğini göstermez.
+- **U-Net üç tohumun hiçbirinde ağaç modelini geçemiyor.** Ortalama AP tohum 0, 1 ve 2'de 0.766, 0.771 ve 0.771; hep ağaçların altında ve her koşunun ağaçlara göre %95 güven aralığı sıfırı dışlıyor. Ağaç modeli tohuma neredeyse duyarsız: üç koşuda da 0.780. Fark küçük, yaklaşık 0.01 AP. Bu, yaklaşık 32 sahayla eğitilmiş küçük bir ağ; daha büyük bir ağın geçemeyeceğini göstermez.
 - **Kazanç, tehlikenin seyrek olduğu yerde en büyük.** Tehlikesi en az 16 sahada AP 0.54'ten 0.63'e, en çok 16 sahada 0.89'dan 0.92'ye çıkıyor.
 - **Küçük tehlikeler hâlâ kaçıyor.** En iyi model, alanının dörtte üçünden fazlası dik olan hücrelerin %92'sini, yalnızca %10–25'i dik olanların ise %32'sini buluyor ([tablo](reports/recall_by_steep_share.csv)). Böyle bir harita yamaçları ve sarplıkları bulur; HiRISE'ın yerini tutmaz.
 - **Yanlış alarmların bir kısmı girdinin kendisinden geliyor.** CTX arazi modellerinde stereo eşlemenin bozulduğu yerlerde yapay basamaklar var. Bunlardan biri, ne görüntüde ne HiRISE'da karşılığı olan, onlarca metre yüksekliğinde dümdüz bir basamak; model onu yüksek güvenle tehlikeli işaretliyor. Yanlış alarmların %8,5'inde CTX 15°'den dik derken HiRISE en az 8° daha düz ([tablo](reports/false_alarms.csv)).
@@ -101,7 +101,8 @@ bash tests/smoke_test.sh                                   # birim testleri + se
 
 python src/build_dataset.py --out data/sites --n-sites 48  # USGS arşivinden okur
 python src/run_cv.py --methods slope hgb hgb_dem --save-preds
-python src/run_cv.py --methods unet --save-preds           # 4 CPU çekirdeğinde 25-60 dk
+for s in 0 1 2; do python src/run_cv.py --methods unet --seed $s --save-preds; done   # 4 CPU çekirdeğinde tohum başına 15-60 dk
+for s in 1 2; do python src/run_cv.py --methods hgb --seed $s --out runs/hgb_seeds; done   # ağaç modeli için tohum denetimi, tablolara girmez
 python src/report.py && python src/analysis.py
 for p in f1 r95 soft; do python src/traverse.py --point $p; done
 python src/learning_curve.py
