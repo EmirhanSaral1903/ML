@@ -75,6 +75,12 @@ Bu adım atlanırsa CTX eğiminin saha bazında ortalama AP'si 0,72'den 0,53'e d
 
 CTX araziyi ayrıca düzleştiriyor. HiRISE'ın 5–10° ölçtüğü yerlerde CTX eğiminin medyanı %26 daha düşük. Bu yüzden 15° sınırını CTX'e doğrudan uygulamak tehlikeli hücrelerin yalnızca %56'sını buluyor. 8°'lik bir CTX eşiği %80'ini bulur, karşılığında güvenli hücrelerin %12'sini yanlış işaretler ([tablo](reports/ctx_threshold.csv)).
 
+### Daha çok saha işe yarar mı?
+
+Bu model için muhtemelen çok az. Aynı test sahalarında, eğime göre ortalama AP kazancı 2 eğitim sahasıyla +0.013, 8 sahayla +0.051, 16 sahayla +0.058, yaklaşık 32 sahayla +0.062. 16'dan 32'ye çıkmak yalnızca 0.004 ekliyor (%95 GA 0.001–0.007). Aynı veriden daha fazla toplamak yerine daha iyi girdi ya da öznitelik denemek daha umut verici. Eğri yalnızca ağaç modeli için ölçüldü; U-Net daha çok veriye ihtiyaç duyabilir.
+
+![Öğrenme eğrisi](reports/learning_curve.png)
+
 ### Sınır 25° olsaydı
 
 Tehlike 25°'den dik diye tanımlanınca tablo değişmiyor. Tehlikeli hücrelerin payı %9,6'ya iniyor; eğim eşiğinin ortalama AP'si 0.567, ağaç modelininki 0.635 (+0.068, %95 GA +0.050 … +0.088; 48 sahanın 42'sinde daha iyi).
@@ -98,6 +104,7 @@ python src/run_cv.py --methods slope hgb hgb_dem --save-preds
 python src/run_cv.py --methods unet --save-preds           # 4 CPU çekirdeğinde 25-60 dk
 python src/report.py && python src/analysis.py
 for p in f1 r95 soft; do python src/traverse.py --point $p; done
+python src/learning_curve.py
 python src/run_cv.py --methods slope hgb --thr 25 --out runs/thr25
 ```
 
@@ -110,6 +117,7 @@ python src/run_cv.py --methods slope hgb --thr 25 --out runs/thr25
 | [`src/report.py`](src/report.py) | Tablolar, bootstrap, haritalar |
 | [`src/analysis.py`](src/analysis.py) | Eş-kayıtın etkisi, CTX eğim yanlılığı |
 | [`src/traverse.py`](src/traverse.py) | Rota deneyi |
+| [`src/learning_curve.py`](src/learning_curve.py) | Eğitim sahası sayısının etkisi |
 
 ## Sınırlamalar
 
