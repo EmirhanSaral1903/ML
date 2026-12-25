@@ -142,7 +142,7 @@ mars-crater-detection/
 cd projects/mars-crater-detection
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements.txt pytest
 ```
 
 Notlar:

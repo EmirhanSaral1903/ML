@@ -377,7 +377,7 @@ sar-flood-mapping/
 **Elle:**
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements.txt pytest
 cd src
 python download_data.py --out ../data/sen1floods11
 python make_splits.py --data ../data/sen1floods11 --out ../data/splits
