@@ -27,7 +27,8 @@ def main():
         s5 = slope_deg(z5, 5, 5)[KEEP * 4:-KEEP * 4, KEEP * 4:-KEEP * 4]
         valid = np.ones((h, w), bool); valid[:6] = False
         name = f"SYN_{i:02d}"
-        meta = dict(site=name, lat=0.0, lon=float(i * 10), res=20.0, status="ok")
+        meta = dict(site=name, lat=0.0, lon=float(i * 10), res=20.0, status="ok",
+                    shift_n_m=float(20 * (i % 5 - 2)), shift_e_m=40.0)
         np.savez_compressed(out / f"{name}.npz", meta=json.dumps(meta), dem=dem.astype("float32"),
                             ortho=(0.15 + 0.004 * gx + rng.normal(0, 0.002, gx.shape)).astype("float32"), valid=valid,
                             slope5=block_mean(s5).astype("float32"),
