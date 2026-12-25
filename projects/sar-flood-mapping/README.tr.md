@@ -15,9 +15,12 @@ Projede klasik yöntemler (Otsu, global eşik) ile bir U-Net, iki farklı test d
 > | JRC kalıcı su (alt sınır) | 0.285 | 0.96 | 0.29 | Somalia 0.00 |
 > | Global VH eşiği | 0.480 | 0.69 | 0.61 | Somalia 0.14 |
 > | Otsu (veri setiyle gelen) | 0.495 | 0.62 | 0.71 | Somalia 0.15 |
+> | Ağaç modeli, yalnızca piksel değeri | 0.479 | 0.69 | 0.61 | Somalia 0.15 |
+> | Ağaç modeli + yerel ortalama ve doku | 0.559 | 0.74 | 0.70 | Somalia 0.24 |
 > | **U-Net (ResNet34)** | **0.598** | 0.72 | 0.78 | Somalia 0.23 |
 >
-> - **Genel sonuç:** U-Net en iyi klasik yöntemden +0.10 IoU önde ve 11 olayın 9'unda kazanıyor.
+> - **Genel sonuç:** U-Net en iyi eşikleme yönteminden +0.10 IoU önde ve 11 olayın 9'unda kazanıyor.
+> - **Kazancın kaynağı:** Tek eşiğe göre farkın yaklaşık üçte ikisi basit komşuluk istatistikleriyle elde ediliyor; kalan üçte biri U-Net'in ([6.8](#68-kazanç-nereden-geliyor)).
 > - **Kaybettiği olaylar:** Bolivya (−0.04) ve Hindistan (−0.06).
 > - **Resmi test iyimser:** Resmi bölmede U-Net'in test skoru (0.682), olaylar arası testten (0.595) yüksek. Ancak klasik yöntemlerde de benzer bir fark var. Bu yüzden U-Net'e özgü iyimserlik ortalamada yalnızca 0.01–0.03 IoU ([6.5](#65-resmi-test-ne-kadar-iyimser)).
 > - **Rastgelelik:** Resmi model 3 farklı tohumla eğitildi; test IoU'su 0.680–0.687 arasında ([6.7](#67-tohum-tekrarı)). Yukarıdaki farklar bu oynamadan çok büyük.
@@ -112,6 +115,7 @@ Sonuçlar iki şekilde özetlenir:
 | `otsu_vh` | Her karede VH bandına ayrı Otsu eşiği. | Hayır |
 | `otsu_given` | Veri setiyle gelen Otsu etiketleri. Hangi parametrelerle üretildiklerini (bant, hesap alanı) doğrulamadım. | Hayır |
 | `thr_vh`, `thr_vv` | Tek bir global dB eşiği. Protokolün train karelerinde, havuzlanmış IoU'yu en yükseltecek şekilde seçilir (0.25 dB adımla). | Yalnızca eşik |
+| `trees_pix`, `trees_ctx` | Gradyan artırmalı ağaçlar. `pix`: pikselin VV ve VH değeri. `ctx`: ayrıca 3–31 px pencerelerde yerel ortalama ve standart sapma. | Evet (CPU) |
 | `unet` | U-Net, ResNet34 encoder (ImageNet ön-eğitimli), 2 kanal girdi. Ayrıntılar aşağıda. | Evet |
 
 **U-Net eğitim ayarları:**
@@ -351,6 +355,36 @@ Resmi bölmedeki U-Net, aynı ayarlarla 3 farklı tohumla eğitildi (42, 1, 2). 
 - **Somali'deki iyimserlik tohuma bağlı değil.** Somali'nin resmi test IoU'su üç tohumda 0.57–0.61; aynı karelerde olayı görmemiş model 0.33. Fark tohum oynamasından çok büyük.
 - **Sınır:** Tohum tekrarı yalnızca resmi bölmede yapıldı. 10 LOEO katının her biri hâlâ tek eğitim; onların tohum varyansı ölçülmedi.
 
+### 6.8 Kazanç nereden geliyor
+
+6.4'te U-Net'in kazancını uzamsal bağlama bağlamıştım; bu bir yorumdu, ölçüm değildi. [`baseline_trees.py`](src/baseline_trees.py) bunu sınıyor. Aynı ağaç modeli iki kez eğitildi: bir kez yalnızca pikselin VV ve VH değeriyle, bir kez de yerel ortalama (3–31 px) ve standart sapma eklenerek. Katlar, eşik seçimi ve test pikselleri diğer yöntemlerle aynı.
+
+| Adım | Havuzlanmış IoU | Olay başına ortalama değişim (%95 GA, olaylar yeniden örneklendi) | Resmi test IoU |
+|---|---:|---|---:|
+| Tek VH eşiği | 0.480 | | 0.530 |
+| + iki bant, serbest karar kuralı (`trees_pix`) | 0.479 | 0.00 (−0.03 … +0.03) | 0.553 |
+| + yerel komşuluk (`trees_ctx`) | 0.559 | +0.07 (+0.03 … +0.11) | 0.648 |
+| + U-Net'in öğrendiği öznitelikler | 0.598 | +0.06 (+0.02 … +0.10) | 0.682 |
+
+| Olay | Ağaç, piksel | Ağaç, bağlam | U-Net |
+|---|---:|---:|---:|
+| Bolivia | 0.584 | 0.550 | **0.681** |
+| Ghana | 0.388 | 0.410 | **0.573** |
+| India | 0.493 | **0.517** | 0.467 |
+| Mekong | 0.781 | 0.839 | **0.845** |
+| Nigeria | 0.570 | 0.718 | **0.815** |
+| Pakistan | 0.215 | 0.273 | **0.370** |
+| Paraguay | 0.478 | 0.547 | 0.547 |
+| Somalia | 0.150 | 0.236 | 0.226 |
+| Spain | 0.636 | 0.701 | **0.732** |
+| Sri-Lanka | 0.382 | 0.596 | **0.678** |
+| USA | 0.373 | 0.400 | **0.543** |
+
+- **Pikselin kendi değeri, tek eşiğin zaten kullandığından fazlasını taşımıyor.** VV ile VH'yi birlikte kullanmak olaylar arası testte ortalamada bir şey katmıyor.
+- **Tek eşiğe göre toplam kazancın yaklaşık üçte ikisi komşuluk istatistiklerinden geliyor.** Olası neden, yerel ortalamanın radar beneğini (speckle) bastırması; doku ile benek azaltmanın payını ayırmadım.
+- **U-Net'in ek katkısı gerçek ama her olayda yok.** Hindistan'da ağaç modeli daha iyi, Paraguay ve Somali'de ikisi eşit sayılır.
+- **Sınır:** Ağaçlar kare başına 1 500 pikselle ve ayar aramadan eğitildi; daha iyi özniteliklerle fark kapanabilir. Katlar birer kez eğitildi. Ham tablolar: [`reports/trees/`](reports/trees/).
+
 ## 7. Klasör yapısı ve çalıştırma
 
 ```
@@ -362,6 +396,7 @@ sar-flood-mapping/
 │   ├── dataset.py         # PyTorch Dataset + augmentasyon
 │   ├── train.py           # U-Net eğitimi (--protocol official | loeo:<Olay>)
 │   ├── evaluate.py        # tüm yöntemler, aynı metrikler; eşik seçimi; hata haritaları
+│   ├── baseline_trees.py  # ağaç modeli: yerel bağlamın katkısı (6.8)
 │   ├── run_loeo.py        # 11 katlı çapraz test (kesintiye dayanıklı)
 │   ├── report.py          # eğitim eğrisi, olay bazında grafik, karşılaştırma tablosu
 │   ├── analyze_errors.py  # zayıf olaylarda hata incelemesi (Colab'da export, yerelde render)
@@ -403,7 +438,10 @@ Colab GPU'sunda bir U-Net eğitimi ~10–12 dakika sürdü. Toplam 13 eğitim ya
 - U-Net dahil değerlendirme,
 - 2 olayla çapraz test,
 - rapor üretimi,
-- hata incelemesi (export ve render).
+- hata incelemesi (export ve render),
+- ağaç modeli baseline'ı.
+
+**Birim testleri** ([`tests/test_common.py`](tests/test_common.py)): test olayının eğitime ve doğrulamaya sızmadığı, veri yok piksellerinin metriklere girmediği, eşik seçiminin iki yapay kümeyi ayırdığı.
 
 **Diğer kontroller:**
 - **İndirme:** HTTPS ile indirilen dosyalar, `gsutil` ile indirilenlerle bayt bayt aynı.

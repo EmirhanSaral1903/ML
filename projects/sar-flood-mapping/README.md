@@ -15,13 +15,30 @@ Each flood event is tested with a model that saw nothing of that event. Pixels o
 | JRC permanent water (lower bound) | 0.285 | 0.96 | 0.29 | Somalia 0.00 |
 | Global VH threshold | 0.480 | 0.69 | 0.61 | Somalia 0.14 |
 | Otsu labels shipped with the dataset | 0.495 | 0.62 | 0.71 | Somalia 0.15 |
+| Boosted trees, pixel values only | 0.479 | 0.69 | 0.61 | Somalia 0.15 |
+| Boosted trees + local mean and texture | 0.559 | 0.74 | 0.70 | Somalia 0.24 |
 | **U-Net (ResNet34)** | **0.598** | 0.72 | 0.78 | Somalia 0.23 |
 
 ![IoU per event](reports/loeo_per_event.png)
 
-- The U-Net wins on 9 of 11 events. It loses on Bolivia (−0.04) and India (−0.06).
+- Against the best threshold method, the U-Net wins on 9 of 11 events. It loses on Bolivia (−0.04) and India (−0.06).
 - Results range from 0.23 to 0.85 depending on the event. That range describes what to expect on a new flood better than the average does.
 - IoU alone can mislead. Sri Lanka scores 0.68, but only 34% of the actual *flood* water (water outside the JRC permanent-water mask) is found there. The score comes mostly from rivers and lakes that are already mapped.
+
+### Where does the gain come from?
+
+The same boosted-tree model was trained twice: once on the VV and VH values of the pixel alone, and once with local means (3–31 px) and standard deviations added ([`baseline_trees.py`](src/baseline_trees.py)).
+
+| Step | IoU | Mean change per event (95% CI over events) |
+|---|---:|---|
+| Single VH threshold | 0.480 | |
+| + both bands, any decision rule | 0.479 | 0.00 (−0.03 to +0.03) |
+| + local neighborhood | 0.559 | +0.07 (+0.03 to +0.11) |
+| + features learned by the U-Net | 0.598 | +0.06 (+0.02 to +0.10) |
+
+- **A pixel's own value holds little more than one threshold already uses.** Combining VV and VH brings nothing on average.
+- **About two thirds of the pooled gain over the threshold comes from simple neighborhood statistics** that train on a CPU in minutes. The U-Net earns the last third.
+- On India the trees beat the U-Net (0.52 against 0.47), and on Paraguay and Somalia the two are level.
 
 ### How optimistic is the official test split?
 
@@ -76,7 +93,7 @@ For real training, open [`notebooks/train_colab.ipynb`](notebooks/train_colab.ip
 - Only 11 events. Per-event results depend on the character of a single flood.
 - Each held-out fold was trained once. Seed variance was measured only on the official split.
 - Radar only. Sentinel-2 bands and terrain layers (slope, HAND) were not used.
-- I did not verify how the shipped Otsu labels were produced. They are the strongest classical result, so this matters.
+- I did not verify how the shipped Otsu labels were produced. They are the strongest threshold result, so this matters.
 - "Flood water" is defined by the JRC permanent-water map, and errors in that map carry over.
 
 ## Sources

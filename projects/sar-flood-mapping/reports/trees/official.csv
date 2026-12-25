@@ -1,0 +1,5 @@
+split,method,iou,precision,recall,flood_recall,n
+bolivia,trees_ctx,0.5499,0.8877,0.591,0.5752,15.0
+bolivia,trees_pix,0.5836,0.8831,0.6325,0.6185,15.0
+test,trees_ctx,0.6479,0.8239,0.752,0.6188,90.0
+test,trees_pix,0.5529,0.7679,0.6638,0.5372,90.0
