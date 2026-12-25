@@ -43,7 +43,7 @@ def main():
         raise SystemExit(f"{len(missing)} karenin dosyası eksik, ör. {missing[:3]}")
 
     # İstatistikler (yalnızca resmi train) + tüm kareler için su / kalıcı su oranları
-    s1sum = np.zeros(2); s1sq = np.zeros(2); n = 0
+    sums = {}                                            # olay -> [n, toplam VV, VH, kareler toplamı VV, VH]
     per = []
     for r in df.itertuples():
         pth = chip_paths(root, r.chip_id)
@@ -56,11 +56,13 @@ def main():
         if r.split == "train":
             x = np.clip(s1, *DB_CLIP)
             v = ~np.isnan(x).any(0)
-            s1sum += x[:, v].sum(1); s1sq += (x[:, v].astype(np.float64) ** 2).sum(1); n += int(v.sum())
+            x = x[:, v].astype(np.float64)
+            sums[r.event] = sums.get(r.event, 0) + np.r_[v.sum(), x.sum(1), (x ** 2).sum(1)]
     df = df.merge(pd.DataFrame(per), on="chip_id")
     df.to_csv(out / "chips.csv", index=False)
-    mean = s1sum / n
-    std = np.sqrt(s1sq / n - mean ** 2)
+    s = sum(sums.values())
+    mean = s[1:3] / s[0]
+    std = np.sqrt(s[3:5] / s[0] - mean ** 2)
 
     g = df.groupby("split")[["labeled", "water", "perm_water"]].sum()
     g["water_frac"] = g.water / g.labeled
@@ -70,6 +72,7 @@ def main():
     ev["water_frac"] = ev.water / ev.labeled
     ev["perm_share_of_water"] = ev.perm_water / ev.water.clip(lower=1)
     stats = dict(bands=BANDS, db_clip=DB_CLIP, mean=mean.tolist(), std=std.tolist(),
+                 train_sums={k: v.tolist() for k, v in sums.items()},
                  splits={k: {kk: float(vv) for kk, vv in v.items()} for k, v in g.to_dict("index").items()},
                  events={k: {kk: float(vv) for kk, vv in v.items()} for k, v in ev.to_dict("index").items()},
                  n_chips=df.split.value_counts().to_dict())

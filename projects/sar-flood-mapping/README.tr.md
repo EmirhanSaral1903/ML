@@ -441,7 +441,7 @@ Colab GPU'sunda bir U-Net eğitimi ~10–12 dakika sürdü. Toplam 13 eğitim ya
 - hata incelemesi (export ve render),
 - ağaç modeli baseline'ı.
 
-**Birim testleri** ([`tests/test_common.py`](tests/test_common.py)): test olayının eğitime ve doğrulamaya sızmadığı, veri yok piksellerinin metriklere girmediği, eşik seçiminin iki yapay kümeyi ayırdığı.
+**Birim testleri** ([`tests/test_common.py`](tests/test_common.py)): test olayının eğitime ve doğrulamaya sızmadığı, veri yok piksellerinin metriklere girmediği, eşik seçiminin iki yapay kümeyi ayırdığı, normalizasyon istatistiklerine test olayının girmediği.
 
 **Diğer kontroller:**
 - **İndirme:** HTTPS ile indirilen dosyalar, `gsutil` ile indirilenlerle bayt bayt aynı.
@@ -452,6 +452,7 @@ Colab GPU'sunda bir U-Net eğitimi ~10–12 dakika sürdü. Toplam 13 eğitim ya
 
 - **Küçük veri:** Elle etiketlenmiş 446 kare ve 11 olay var. Olay bazında sonuçlar tek bir selin özelliklerine bağlı; olay ortalamasının belirsizliği yüksek.
 - **LOEO katlarında tek eğitim:** Tohum tekrarı yalnızca resmi bölmede yapıldı (6.7). LOEO katları birer kez eğitildi.
+- **LOEO'da normalizasyon istatistikleri tam ayrık değildi:** U-Net'in kullandığı bant ortalaması ve std'si resmi train karelerinin tamamından hesaplanmıştı, yani dışarıda bırakılan olayın kareleri de içindeydi (etiketler değil). O olay çıkarılınca ortalama en çok 0.3 dB, std en çok %7 değişiyor. Eğitimde her bant zaten ±1 dB rastgele kaydırıldığı için etkinin küçük olmasını bekliyorum, ama ölçmedim. Kod artık istatistikleri her katta ayrı hesaplıyor (`common.norm_stats`); buradaki sonuçları veren modeller yeniden eğitilmedi. Ağaç modeli ve eşik yöntemleri bundan etkilenmiyor.
 - **Hata incelemesi iki olayla sınırlı:** Ayrıntılı inceleme yalnızca Hindistan ve Somali için yapıldı (6.6). Parlak etiketli suyun ne olduğu (bitki altı su, sığ su, etiket hatası) yalnızca radarla belirlenemedi.
 - **Zayıf etiketler kullanılmadı:** Veri setinde Otsu ve Sentinel-2'den türetilmiş ~4 000 zayıf etiketli kare daha var. Bunlar kullanılmadı.
 - **Yalnızca radar:** Sentinel-2 optik bantları ve DEM (eğim, HAND) kullanılmadı. Bu katmanlar radar gölgesi ve kum gibi yanlış alarmları azaltabilir.

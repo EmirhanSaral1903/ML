@@ -92,6 +92,7 @@ For real training, open [`notebooks/train_colab.ipynb`](notebooks/train_colab.ip
 
 - Only 11 events. Per-event results depend on the character of a single flood.
 - Each held-out fold was trained once. Seed variance was measured only on the official split.
+- In the leave-one-event-out runs, the band mean and standard deviation used for normalization came from all official training chips, so they included the held-out event (no labels involved). Excluding it moves the mean by at most 0.3 dB and the standard deviation by at most 7%, while training already shifts each band randomly by ±1 dB, so I expect little effect. The code now computes them per fold, but the U-Nets behind these results were not retrained. The tree and threshold results are not affected.
 - Radar only. Sentinel-2 bands and terrain layers (slope, HAND) were not used.
 - I did not verify how the shipped Otsu labels were produced. They are the strongest threshold result, so this matters.
 - "Flood water" is defined by the JRC permanent-water map, and errors in that map carry over.

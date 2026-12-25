@@ -90,6 +90,21 @@ def load_json(path):
     return json.loads(Path(path).read_text())
 
 
+def norm_stats(stats: dict, protocol: str) -> tuple[list, list]:
+    """Protokolün bant ortalaması ve std'si. LOEO'da dışarıda bırakılan olayın kareleri hesaba katılmaz.
+
+    stats: make_splits.py'nin stats.json'u; train_sums = {olay: [n, toplam VV, VH, kareler toplamı VV, VH]}.
+    """
+    ev = protocol.split(":", 1)[1] if protocol.startswith("loeo:") else None
+    if ev is None or ev not in stats.get("train_sums", {ev: 0}):       # resmi bölme ya da train'de hiç karesi olmayan olay
+        return stats["mean"], stats["std"]
+    if "train_sums" not in stats:
+        raise KeyError("stats.json eski biçimde (train_sums yok): make_splits.py'yi yeniden çalıştırın")
+    s = np.sum([v for k, v in stats["train_sums"].items() if k != ev], axis=0)
+    mean = s[1:3] / s[0]
+    return mean.tolist(), np.sqrt(s[3:5] / s[0] - mean ** 2).tolist()
+
+
 # --------------------------------------------------------------------------- #
 # Bölme protokolleri
 # --------------------------------------------------------------------------- #

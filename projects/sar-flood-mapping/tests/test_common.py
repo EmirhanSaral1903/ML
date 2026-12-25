@@ -7,7 +7,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from baseline_trees import features
-from common import EVENTS, counts, normalize, protocol_split, scores
+from common import EVENTS, counts, norm_stats, normalize, protocol_split, scores
 from evaluate import otsu, tune_band_threshold
 
 
@@ -53,3 +53,15 @@ def test_nan_pixels_do_not_spread():
     assert np.isfinite(normalize(x, [-10, -17], [4, 5])).all()
     f = features(x); assert f.shape == (14, 64, 64) and np.isfinite(f).all()
     assert np.allclose(f[2:6], -15, atol=1e-3)                     # sabit görüntüde yerel ortalama da sabit
+
+
+def test_norm_stats_exclude_held_out_event():
+    x = {"India": np.array([[-10.0, -12.0], [-17.0, -19.0]]), "USA": np.array([[-5.0, -7.0, -9.0], [-15.0, -14.0, -13.0]])}
+    sums = {e: [v.shape[1], *v.sum(1), *(v ** 2).sum(1)] for e, v in x.items()}
+    a = np.concatenate(list(x.values()), 1)
+    st = dict(mean=a.mean(1).tolist(), std=a.std(1).tolist(), train_sums=sums)
+    m, s = norm_stats(st, "loeo:India")
+    assert np.allclose(m, x["USA"].mean(1)) and np.allclose(s, x["USA"].std(1))
+    assert norm_stats(st, "official") == (st["mean"], st["std"]) == norm_stats(st, "loeo:Bolivia")   # Bolivia train'de yok
+    with pytest.raises(KeyError):
+        norm_stats(dict(mean=st["mean"], std=st["std"]), "loeo:India")
