@@ -114,7 +114,9 @@ mars-crater-detection/
 │   ├── infer_large.py        # YOLO ile sahne çıkarımı
 │   ├── evaluate.py           # eşleştirme, metrikler, SFD
 │   ├── inspect_errors.py     # FP/FN örnek kırpıntıları
-│   └── error_breakdown.py    # FP/FN'lerin nedenlere göre sayısal dağılımı
+│   ├── error_breakdown.py    # FP/FN'lerin nedenlere göre sayısal dağılımı
+│   ├── export_onnx.py        # ONNX FP32 + statik INT8 dışa aktarma
+│   └── benchmark_latency.py  # PyTorch / ONNX Runtime süre ölçümü
 ├── tests/
 │   ├── make_synthetic.py     # yapay kraterli Mars GeoTIFF + katalog üretir
 │   ├── check_labels.py       # izdüşüm geometrisini sayısal olarak doğrular
@@ -589,6 +591,36 @@ Kaçırılan örnekler ([MC-22](reports/errors/mc22_s42_fn_samples.png), [MC-12]
 - MC-12'de model SFD'si her çapta katalogun yaklaşık yarısında kalıyor (recall ≈ 0.4) ve 20 km üstünde kesiliyor. Bu haliyle model, farklı bir bölgede **mutlak** krater yoğunluğu ve dolayısıyla yaş tahmini için kullanılamaz. Eğitim bölgesine benzer yüzeylerde kullanım daha makul.
 
 **7. Çap tahmini iyi.** Eşleşen kraterlerde medyan mutlak çap hatası %3 civarında ve sistematik sapma yok (işaretli medyan hata −%0.3 ile +%1.1 arası). Bu, 100 m/px çözünürlükte 1.5 km'lik bir kraterde yaklaşık 0.5 piksellik hata demek.
+
+### 10.4 ONNX ve INT8: hız ve doğruluk
+
+Eğitilmiş model gömülü ya da GPU'suz bir ortama taşınacaksa iki soru önemli: ne kadar hızlanıyor ve ne kaybediyor? Model ONNX'e (FP32) ve statik INT8'e çevrildi ([`export_onnx.py`](src/export_onnx.py)); doğruluk, 10.2'deki sahne bazında değerlendirmenin aynısıyla ölçüldü. INT8 kalibrasyonunda yalnızca 100 eğitim karosu kullanıldı.
+
+| Test | Biçim | Eşik | Precision | Recall | F1 | AP |
+|---|---|---|---:|---:|---:|---:|
+| MC-22 s42 | PyTorch = ONNX FP32 | 0.59 | 0.85 | 0.57 | 0.68 | 0.646 |
+| | INT8, aynı eşik | 0.59 | 0.89 | 0.53 | 0.66 | 0.646 |
+| | INT8, eşik doğrulamada yeniden seçildi | 0.58 | 0.86 | 0.53 | 0.66 | 0.646 |
+| MC-22 s7 | PyTorch = ONNX FP32 | 0.57 | 0.87 | 0.74 | 0.80 | 0.758 |
+| | INT8, aynı eşik | 0.57 | 0.88 | 0.76 | 0.82 | 0.773 |
+| | INT8, eşik doğrulamada yeniden seçildi | 0.44 | 0.88 | 0.77 | 0.82 | 0.773 |
+| MC-12 | PyTorch = ONNX FP32 | 0.59 | 0.96 | 0.42 | 0.59 | 0.639 |
+| | INT8, aynı eşik | 0.59 | 0.97 | 0.36 | **0.52** | 0.631 |
+| | INT8, eşik doğrulamada yeniden seçildi | 0.58 | 0.96 | 0.39 | 0.55 | 0.631 |
+
+| Biçim | Dosya | 1 iş parçacığı | 4 iş parçacığı |
+|---|---:|---:|---:|
+| PyTorch FP32 | 5.5 MB (FP16 saklanıyor) | 99 ms | 54 ms |
+| ONNX Runtime FP32 | 10.7 MB | 71 ms | 39 ms |
+| ONNX Runtime INT8 | 3.3 MB | **44 ms** | **31 ms** |
+
+Süreler 640 px'lik tek karonun ileri geçiş medyanı (karo okuma ve NMS hariç); Intel Xeon 2.30 GHz, paylaşımlı sanal makine.
+
+- **ONNX FP32 kayıpsız.** Test sonuçları PyTorch ile aynı.
+- **INT8 sıralamayı koruyor, skorları kaydırıyor.** AP en fazla 0.008 düşüyor. Ama aynı kraterlerin skoru medyan 0.04–0.05 azalıyor. Skorların zaten düşük olduğu MC-12'de bu, sabit eşikte F1'i 0.59'dan 0.52'ye indiriyor. Eşiği yeniden seçmek kaybın yaklaşık yarısını geri veriyor. Yalnızca AP'ye bakan biri bu kaybı görmez.
+- **s7'deki +0.02 iyileşme değil, gürültü.** Fark 109 kraterde 2–3 tespit.
+- **Bütün modeli nicemlemek modeli bozuyor.** Çıktı tensöründe kutu koordinatları (0–640) ile skorlar (0–1) yan yana. Tek bir INT8 ölçeği ikisine birden uygulanınca bütün skorlar 0'a yuvarlanıyor (AP = 0). Bu yüzden başlığın son 24 düğümü FP32 bırakıldı; [`tests/test_onnx.py`](tests/test_onnx.py) bunu iki yönde de sınıyor.
+- **Sınır:** Ölçüm masaüstü/sunucu CPU'sunda. Jetson gibi bir kartta TensorRT ile hız ve kayıp farklı olur; elimde donanım olmadığı için ölçmedim. Ham sonuçlar: [`reports/onnx/`](reports/onnx/).
 
 ## 11. Bilinen sınırlamalar
 

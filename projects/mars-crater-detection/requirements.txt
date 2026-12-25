@@ -9,3 +9,6 @@ matplotlib>=3.7
 pillow>=10.0
 pyyaml>=6.0
 ultralytics>=8.3   # YOLO11 desteği 8.3 ile geldi; torch'u bağımlılık olarak kurar
+onnx>=1.16          # yalnızca export_onnx.py / benchmark_latency.py
+onnxslim>=0.1.30
+onnxruntime>=1.18
