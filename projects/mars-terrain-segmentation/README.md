@@ -45,7 +45,7 @@ Class weights in the loss push predictions toward the rare class. Adding a const
 ## Method
 
 - **Data.** [AI4Mars](https://zenodo.org/records/15995036) merged-0.6, MSL Navcam subset: 16,064 crowd-labeled training images and 322 expert-labeled test images. `download_ai4mars.py` reads the zip's central directory over HTTP Range requests and fetches only the files it needs (~6 of 16 GB).
-- **Split by Martian day.** The rover takes many near-identical images on the same day. A random split would leak scenes into validation, so whole days are held out. Training and test share no days.
+- **Split by Martian day.** The rover takes many near-identical images on the same day. A random split would leak scenes into validation, so whole days are held out. Training and test share no days. In a local sample of 499 images, the boundary between day groups always falls at night, so no day is cut in two.
 - **Model.** U-Net with an ImageNet-pretrained ResNet34 encoder, 512 px input, cross-entropy weighted by 1/√frequency, AdamW, 25 epochs (~3.3 h on a Colab GPU).
 - **Augmentation.** Random crop, horizontal flip, and brightness, contrast and gamma changes. No vertical flips or rotations, because the horizon direction carries information.
 - **Baseline.** Random Forest on nine per-pixel features: brightness, local mean and standard deviation at two scales, Sobel gradient, LoG at two scales, and image row.

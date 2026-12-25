@@ -186,6 +186,7 @@ CPU'da toplam ~2–5 dakika sürer. Bu testin üç sınırı var:
 Yapılan ek kontroller:
 
 - **Bölme:** Doğrulama ve eğitim günleri ayrık. Test günleriyle ortak gün sayısı 0.
+- **Gün sınırı:** Saati sol uzunluğuna bölmek, sınır gündüze denk gelseydi aynı günü ikiye ayırırdı. Yerel alt kümedeki 499 görüntünün tamamı sol'ün 0.29–0.77 aralığında çekilmiş; sınır (0.0) çekim yapılmayan geceye düşüyor. [`tests/test_common.py`](tests/test_common.py) bunu ve metrikleri sınıyor.
 - **İndirme:** İndirilen her dosyanın CRC32 değeri zip'teki değerle aynı. Tek istekli indirme ile iki istekli ilk sürüm bayt bayt aynı dosyaları üretti.
 - **Devam etme:** `--resume` doğru epoch'tan devam ediyor; log dosyası kopmadan sürüyor.
 
