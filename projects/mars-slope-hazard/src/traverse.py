@@ -7,7 +7,7 @@ HiRISE'dan gelen GERÇEK tehlike haritasıyla değerlendirilir. İki sınır da 
   oracle  gerçek tehlike haritasıyla planlanmış rota (ulaşılabilecek en iyi)
 
 Örnek:
-    python src/traverse.py --data data/sites --runs runs/cv --methods slope hgb unet --out reports
+    python src/traverse.py --data data/sites --runs runs/cv --methods slope hgb --out reports
 """
 from __future__ import annotations
 
@@ -82,7 +82,7 @@ def run_site(name, a, thr):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--data", default="data/sites"); p.add_argument("--runs", default="runs/cv"); p.add_argument("--out", default="reports")
-    p.add_argument("--methods", nargs="+", default=["slope", "hgb", "unet"]); p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--methods", nargs="+", default=["slope", "hgb"]); p.add_argument("--seed", type=int, default=0)
     p.add_argument("--workers", type=int, default=4); p.add_argument("--pairs", type=int, default=5); p.add_argument("--min-km", type=float, default=2.0)
     p.add_argument("--point", choices=["f1", "r95"], default="f1", help="Doğrulamada seçilen eşik: en yüksek F1 ya da %%95 yakalama")
     p.add_argument("--penalty", type=float, default=20.0)

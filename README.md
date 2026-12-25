@@ -10,10 +10,9 @@ Every project follows the same rules: a simple classical baseline to beat, test 
 
 ## Projects
 
-<!-- PROJECTS -->
 ### [Mars crater detection](projects/mars-crater-detection/)
 
-YOLO on 100 m/px THEMIS thermal images, with labels generated from the Robbins crater catalog through the map projection. F1 is 0.68–0.80 against 0.46–0.70 for a Hough baseline, and 0.59 against 0.40 in a region never seen in training. Also covers ONNX/INT8 export, including what quantization costs at a fixed threshold.
+YOLO on 100 m/px THEMIS thermal images, with labels generated from the Robbins crater catalog through the map projection. F1 is 0.68–0.80 against 0.46–0.70 for a Hough baseline. In two regions never seen in training it is 0.59 and 0.65 (Hough 0.40 and 0.51), and about 25 labeled craters recover most of the loss caused by the threshold. Also covers ONNX/INT8 export, including what quantization costs at a fixed threshold.
 
 ### [Mars rover terrain segmentation](projects/mars-terrain-segmentation/)
 
@@ -22,6 +21,10 @@ U-Net on Curiosity Navcam images (AI4Mars), tested on expert labels. mIoU is 0.6
 ### [Flood mapping with Sentinel-1 radar](projects/sar-flood-mapping/)
 
 Water segmentation on Sen1Floods11, with each of the 11 flood events held out in turn. The U-Net reaches a pooled IoU of 0.60, boosted trees with simple neighborhood features 0.56, and the best threshold method 0.50. Also measures how optimistic the dataset's official split is.
+
+### [Slope hazard from orbital terrain models](projects/mars-slope-hazard/)
+
+Predicts the steep slopes seen by HiRISE from 20 m CTX terrain models, at 48 sites tested in 5 folds. Boosted trees beat a tuned slope threshold on 47 of 48 sites (mean AP 0.78 against 0.72), and a small U-Net doesn't beat the trees. The two cameras' terrain models first had to be aligned by a median of 250 m. Also tests whether the better map gives safer rover routes.
 
 ## Repository
 

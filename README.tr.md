@@ -1,16 +1,19 @@
 # ML
 
+[![tests](https://github.com/EmirhanSaral1903/ML/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/EmirhanSaral1903/ML/actions/workflows/tests.yml)
+
 [English](README.md) | **Türkçe**
 
 Makine öğrenmesi çalışmalarım: temel algoritmaların sıfırdan uygulamaları, kurs alıştırmaları ve uzaktan algılama / gezegen haritacılığı odaklı projeler.
 
 ## Öne çıkan projeler
 
-| Proje | Konu | Durum |
+| Proje | Konu | Sonuç |
 |---|---|---|
-| [Mars Krater Tespiti](projects/mars-crater-detection/) | THEMIS IR mozaiği + Robbins krater kataloğu ile YOLO tabanlı krater tespiti; izdüşüm farkındalıklı etiket üretimi, uzamsal doğrulama, boyut–frekans dağılımı analizi | MC-22 Mare Tyrrhenum'da eğitildi; YOLO11n F1 0.68–0.80 (Hough 0.46–0.70); MC-12 Arabia'da bölgeler arası test F1 0.59 |
-| [Mars Rover Zemin Segmentasyonu](projects/mars-terrain-segmentation/) | AI4Mars (Curiosity Navcam) ile toprak / ana kaya / kum / büyük kaya semantik segmentasyonu; sol'e göre gruplu doğrulama, Random Forest baseline'a karşı U-Net, uzman etiketli testte mIoU | Uzman etiketli testte U-Net mIoU 0.674 (Random Forest 0.372); toprak / ana kaya / kum IoU 0.81–0.92, büyük kaya 0.11 |
-| [SAR ile Sel Haritalama](projects/sar-flood-mapping/) | Sentinel-1 radar (VV/VH) ile su segmentasyonu, Sen1Floods11; klasik eşikleme ve Otsu'ya karşı U-Net, 11 sel olayıyla olaylar arası çapraz test, kalıcı su / sel suyu ayrımı | Tamamlandı: olaylar arası testte U-Net IoU 0.60, en iyi klasik yöntem 0.50; 11 olayın 9'unda U-Net önde |
+| [Mars Krater Tespiti](projects/mars-crater-detection/README.tr.md) | THEMIS IR mozaiği + Robbins krater kataloğu ile YOLO; izdüşüm farkındalıklı etiket üretimi, uzamsal doğrulama, boyut–frekans dağılımı, ONNX/INT8 | Eğitim bölgesinde F1 0.68–0.80 (Hough 0.46–0.70), hiç görülmemiş iki bölgede 0.59 ve 0.65 (Hough 0.40 ve 0.51). Yeni bölgede ~25 etiketli krater, eşikten gelen kaybın çoğunu geri veriyor |
+| [Mars Rover Zemin Segmentasyonu](projects/mars-terrain-segmentation/README.tr.md) | AI4Mars (Curiosity Navcam) ile toprak / ana kaya / kum / büyük kaya segmentasyonu; sol'e göre gruplu doğrulama, Random Forest'a karşı U-Net | Uzman etiketli testte mIoU 0.674 (Random Forest 0.372); toprak / ana kaya / kum IoU 0.81–0.92, büyük kaya 0.11 |
+| [SAR ile Sel Haritalama](projects/sar-flood-mapping/README.tr.md) | Sentinel-1 radar ile su segmentasyonu, Sen1Floods11; 11 sel olayıyla olaylar arası çapraz test, kalıcı su / sel suyu ayrımı | U-Net IoU 0.60, komşuluk öznitelikli ağaç modeli 0.56, en iyi eşikleme 0.50 |
+| [Mars Eğim Tehlikesi](projects/mars-slope-hazard/README.tr.md) | HiRISE'ın gördüğü dik eğimleri 20 m'lik CTX arazi modelinden tahmin etme; 48 saha, iki kameranın eş-kaydı, rota deneyi | Ağaç modeli 48 sahanın 47'sinde eğim eşiğinden iyi (ortalama AP 0.78'e karşı 0.72); küçük U-Net ağacı geçemiyor. İki kameranın modellerini hizalamak için medyan 250 m kaydırma gerekti |
 
 ## Depo yapısı
 
@@ -24,7 +27,8 @@ ML/
 
 ## Kurallar
 
-- **Veri, model ağırlıkları ve çıktılar depoya girmez** (`.gitignore`). Her proje README'si verinin nereden ve nasıl indirileceğini anlatır.
+- **Veri, model ağırlıkları ve çıktılar depoya girmez** (`.gitignore`). Her proje README'si verinin nereden ve nasıl indirileceğini anlatır. Sonuç tabloları ve şekiller `reports/` altındadır.
+- **Her push'ta bütün projeler sentetik veriyle uçtan uca çalıştırılır** ([iş akışı](.github/workflows/tests.yml)). Bu, kodun çalıştığını denetler; raporlanan skorları yeniden üretmez.
 - Her proje kendi `requirements.txt` dosyasını içerir ve random seed'leri sabitler.
 - Notebook'lar keşif için kullanılır. Kalıcı kod `src/` altında `.py` dosyalarına taşınır. Notebook çıktıları commit'ten önce temizlenir (`pip install nbstripout && nbstripout --install`).
 - API anahtarları `.env` dosyasında tutulur; bu dosya asla commit edilmez.
