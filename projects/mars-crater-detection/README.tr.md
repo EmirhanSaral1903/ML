@@ -9,7 +9,7 @@ Projenin iki bileşeni, onu sıradan bir "YOLO ile nesne tespiti" alıştırmas�
 1. **Etiketler hazır alınmıyor, üretiliyor.** Bilimsel bir krater kataloğu (enlem, boylam, çap) rasterin kendi koordinat sistemine izdüşürülerek etiket elde ediliyor. Harita izdüşümünün getirdiği bozulma (equirectangular'da 1/cos φ yatay uzama) açıkça hesaba katılıyor.
 2. **Değerlendirme bilimsel bir çıktıya bağlanıyor.** mAP'nin yanında krater boyut–frekans dağılımı (SFD) katalogla karşılaştırılıyor. SFD, krater sayımıyla yüzey yaşı tahmininin temel girdisi.
 
-> **Durum:** Gerçek veriyle ilk deney tamamlandı. Kullanılan veri USGS THEMIS Day IR kontrollü mozaiği ve Robbins kataloğu; eğitim bölgesi MC-22 Mare Tyrrhenum, ayrıca MC-12 Arabia'da bölgeler arası test yapıldı. Ayrıntılar: [Sonuçlar](#10-sonuçlar).
+> **Durum:** Gerçek veriyle ilk deney tamamlandı. Kullanılan veri USGS THEMIS Day IR kontrollü mozaiği ve Robbins kataloğu; eğitim bölgesi MC-22 Mare Tyrrhenum, ayrıca MC-12 Arabia ve MC-20 Sinus Sabaeus'ta bölgeler arası test yapıldı. Ayrıntılar: [Sonuçlar](#10-sonuçlar).
 >
 > **Özet** (≥1.5 km kraterler, sahne bazında krater eşleştirmesi, eşik doğrulamada seçildi):
 >
@@ -18,6 +18,7 @@ Projenin iki bileşeni, onu sıradan bir "YOLO ile nesne tespiti" alıştırmas�
 > | MC-22, split seed 42 | 0.68 / 0.65 | 0.46 / 0.36 |
 > | MC-22, split seed 7 | 0.80 / 0.76 | 0.70 / 0.59 |
 > | MC-12 (eğitimde görülmemiş bölge) | 0.59 / 0.64 | 0.40 / 0.27 |
+> | MC-20 (eğitimde görülmemiş bölge) | 0.65 / 0.66 | 0.51 / 0.36 |
 >
 > YOLO her testte Hough'tan iyi. Çap tahmini hatası medyan %3. Gerçek yanlış pozitif çok az; recall'ı sınırlayan başlıca etkenler küçük kraterler, aşınmış kraterler ve farklı bölgede kayan skor kalibrasyonu.
 
@@ -510,7 +511,7 @@ Tüm sayılar `reports/` altındaki `report.json` dosyalarından alındı. Ortak
 | Bölme | 2560 px bloklar; train 152 / val 37 / test 36 karo, 99 tampon karo atıldı. İki farklı seed (42 ve 7). |
 | Model | YOLO11n (COCO ön-eğitimli), 640 px, batch 8, en fazla 80 epoch, erken durdurma sabrı 20; sadece CPU |
 | Baseline | OpenCV Hough. Validation'da 24 ayar denendi; seçilen: param1=650, param2=15, r=5–80 px |
-| Bölgeler arası test | MC-12 Arabia, 15–30° D, 5–20° K. Model ve eşik hiç değiştirilmedi. 1 914 krater (≥1.5 km). |
+| Bölgeler arası test | MC-12 Arabia (15–30° D, 5–20° K; 1 914 krater) ve MC-20 Sinus Sabaeus (15–30° D, 5–20° G; 1 542 krater), ≥1.5 km. Seed 42 modeli ve eşikleri hiç değiştirilmedi. |
 
 ### 10.2 Ana sonuçlar
 
@@ -522,6 +523,8 @@ Tüm sayılar `reports/` altındaki `report.json` dosyalarından alındı. Ortak
 | | | Hough | 0.46 | 0.87 | 0.59 | 0.70 | 0.59 |
 | MC-12, tüm bölge (770 bin km²) | 1 914 | **YOLO11n** | 0.59 | 0.96 | 0.42 | **0.59** | **0.64** |
 | | | Hough | 0.38 | 0.92 | 0.26 | 0.40 | 0.27 |
+| MC-20, tüm bölge (770 bin km²) | 1 542 | **YOLO11n** | 0.59 | 0.95 | 0.50 | **0.65** | **0.66** |
+| | | Hough | 0.38 | 0.95 | 0.35 | 0.51 | 0.36 |
 
 Çap aralığına göre recall (YOLO11n):
 
@@ -545,6 +548,7 @@ Grafikler (PR eğrisi, SFD, çap saçılımı):
 - MC-22 s42: [YOLO](reports/s42_yolo_test_eval/evaluation.png), [Hough](reports/s42_hough_test_eval/evaluation.png)
 - MC-22 s7: [YOLO](reports/s7_yolo_test_eval/evaluation.png), [Hough](reports/s7_hough_test_eval/evaluation.png)
 - MC-12: [YOLO](reports/mc12_yolo_eval/evaluation.png), [Hough](reports/mc12_hough_eval/evaluation.png)
+- MC-20: [YOLO](reports/mc20_yolo_eval/evaluation.png), [Hough](reports/mc20_hough_eval/evaluation.png), [etiket kontrolü](reports/mc20_label_check.png)
 - Eğitim eğrileri: [seed 42](reports/training/yolo11n_mc22/results.png), [seed 7](reports/training/yolo11n_mc22_s7/results.png)
 
 ![MC-22 seed 7, YOLO11n](reports/s7_yolo_test_eval/evaluation.png)
@@ -556,6 +560,7 @@ Grafikler (PR eğrisi, SFD, çap saçılımı):
 - MC-22'de F1 farkı 0.10–0.22.
 - MC-12'de fark F1'de 0.19, AP'de 0.37.
 - Hough'un MC-12'de 10–20 km kraterlerdeki recall'ı 0.07, YOLO'nunki 0.55. Hough keskin kenar gerektiriyor; Arabia'nın aşınmış, tabanı dolmuş kraterlerinde bu kenar yok.
+- MC-20 aynı örüntüyü tekrarlıyor: precision yüksek (0.95), recall düşük (0.50), Hough'a fark F1'de 0.14, AP'de 0.30. MC-12'deki sonuç o bölgeye özgü bir tesadüf değil.
 
 **2. Split seed'ine bağlı fark büyük.** YOLO'nun F1'i seed 42'de 0.68, seed 7'de 0.80. Test kümeleri yalnızca ~110 krater içeriyor ve iki seed'in test karolarının sadece 12/36'sı ortak. Bu ölçekte tek bir koşudan "F1 = 0.80" diye rapor vermek yanıltıcı olur. Doğru ifade: "MC-22'de F1 0.68–0.80 aralığında; iki koşu, belirsizlik büyük."
 
@@ -657,6 +662,24 @@ Asıl kanıt MC-12; MC-22'de büyük krater sayısı çok az. 50 km üstü hâl�
 - MC-22'de YOLO'nun 12 yanlış alarmının 6'sı bu sınır etkisinden geliyordu.
 - MC-12'de F1 değişmiyor, çünkü oradaki kaybın nedeni sınır değil, düşük skorlar.
 - Özet tablosu ve 10.2, sonuçlar geriye dönük değişmesin diye eski (daha katı) ölçütle bırakıldı. Kod varsayılanı da o (`--boundary strict`).
+
+### 10.7 Yeni bölgede eşik için kaç etiket yeter?
+
+10.3'teki 5. madde, yeni bölgedeki kaybın büyük kısmının skor eşiğinden geldiğini gösterdi. [`few_label_threshold.py`](src/few_label_threshold.py) pratik soruyu ölçüyor: yeni bölgede küçük bir alan elle etiketlenip eşik orada seçilse ne kadar geri kazanılır? Sahne 8×8 bloğa (~111 km) bölünüyor, rastgele k blok etiketli sayılıyor, eşik orada seçilip **kalan** bloklarda ölçülüyor; 2000 çekiliş. Model yeniden eğitilmiyor.
+
+| Etiketli blok | MC-12: krater (medyan) | MC-12 F1 (%10–%90 çekiliş) | MC-20: krater (medyan) | MC-20 F1 (%10–%90 çekiliş) |
+|---:|---:|---|---:|---|
+| 0 (MC-22 eşiği) | 0 | 0.59 | 0 | 0.65 |
+| 1 | 27 | 0.69 (0.67–0.71) | 23 | 0.72 (0.70–0.74) |
+| 4 | 116 | 0.70 (0.69–0.71) | 95 | 0.74 (0.72–0.75) |
+| 16 | 473 | 0.70 (0.69–0.72) | 383 | 0.74 (0.73–0.75) |
+| olabilecek en iyi eşik | – | 0.71 | – | 0.74 |
+
+![Az etiketle eşik düzeltme](reports/few_label/few_label_threshold.png)
+
+- Yaklaşık 25 etiketli krater, eşik seçiminden doğan kaybın çoğunu geri veriyor (MC-12'de %86'sı, MC-20'de %77'si). Daha fazla etiket çok az şey katıyor.
+- Kalan kayıp eşikle düzelmez; onun için modelin kendisi değişmeli.
+- **Sınır:** "Etiketli" bloklar burada katalogdan geliyor. Elle etiketlemede eksik ya da farklı çizilmiş kraterler sonucu bozabilir. Ham tablo: [`few_label_threshold.csv`](reports/few_label/few_label_threshold.csv).
 
 ## 11. Bilinen sınırlamalar
 

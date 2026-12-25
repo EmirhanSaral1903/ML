@@ -18,13 +18,29 @@ Craters ≥ 1.5 km, matched on the sphere at scene level. The score threshold wa
 | MC-22, split seed 42 | 119 | **0.68 / 0.65** | 0.46 / 0.36 |
 | MC-22, split seed 7 | 109 | **0.80 / 0.76** | 0.70 / 0.59 |
 | MC-12, a region never seen in training | 1,914 | **0.59 / 0.64** | 0.40 / 0.27 |
+| MC-20, a region never seen in training | 1,542 | **0.65 / 0.66** | 0.51 / 0.36 |
 
 - YOLO beats the classical Hough baseline in every test. The gap in AP is largest on MC-12, where many craters are eroded and have no sharp rim.
 - The median diameter error is about 3%, with no systematic bias.
 - The two MC-22 splits differ by 0.12 in F1. With ~110 craters per test set, a single run would be misleading.
-- The model does not transfer cleanly to a new region: precision stays at 0.96, but recall drops to 0.42. 61% of the missed craters *were* detected, with scores below the threshold.
+- The model does not transfer cleanly to new regions. Precision stays at 0.95–0.96, but recall drops to 0.42 (MC-12) and 0.50 (MC-20). On MC-12, 61% of the missed craters *were* detected, with scores below the threshold.
 
 ![Evaluation on MC-12](reports/mc12_yolo_eval/evaluation.png)
+
+### About 25 labeled craters fix most of the threshold problem
+
+Suppose someone labels one 111 km block of the new region and re-selects the score threshold there, without retraining. [`few_label_threshold.py`](src/few_label_threshold.py) measures F1 on the *rest* of the region, over 2,000 random draws.
+
+| Threshold chosen on | MC-12 F1 | MC-20 F1 |
+|---|---|---|
+| training region (no new labels) | 0.59 | 0.65 |
+| 1 block, ~25 craters | 0.69 (0.67–0.71) | 0.72 (0.70–0.74) |
+| 4 blocks, ~100 craters | 0.70 (0.69–0.71) | 0.74 (0.72–0.75) |
+| best possible threshold | 0.71 | 0.74 |
+
+Ranges cover 80% of the draws. The "labels" come from the catalog, so a person's own labels could do worse.
+
+![Threshold from a few labels](reports/few_label/few_label_threshold.png)
 
 ### Large craters: a second pass at lower resolution
 
@@ -86,7 +102,7 @@ Training took 36–46 minutes per run on a 4-core CPU. Each step, with its optio
 
 - The test sets on MC-22 are small, and only two split seeds were run.
 - The catalog is a reference, not ground truth. Diameters of eroded craters are uncertain.
-- At the default threshold the model finds only about 40% of the craters in a new region. It can't be used there for absolute crater densities or surface ages.
+- At the default threshold the model finds only 42–50% of the craters in a new region. It can't be used there for absolute crater densities or surface ages.
 - Craters larger than 50 km are still mostly missed (1 of 19 on MC-12).
 - Only the smallest YOLO11 model was trained, on CPU.
 
