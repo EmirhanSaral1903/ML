@@ -84,13 +84,14 @@ def main():
     p.add_argument("--data", default="data/sites"); p.add_argument("--runs", default="runs/cv"); p.add_argument("--out", default="reports")
     p.add_argument("--methods", nargs="+", default=["slope", "hgb", "unet"]); p.add_argument("--seed", type=int, default=0)
     p.add_argument("--workers", type=int, default=4); p.add_argument("--pairs", type=int, default=5); p.add_argument("--min-km", type=float, default=2.0)
+    p.add_argument("--point", choices=["f1", "r95"], default="f1", help="Doğrulamada seçilen eşik: en yüksek F1 ya da %%95 yakalama")
     p.add_argument("--penalty", type=float, default=20.0)
     a = p.parse_args(); out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     thr = {}
     for f in Path(a.runs).glob(f"*_s{a.seed}_f*.json"):
         r = json.loads(f.read_text())
         for n in r["sites"]:
-            thr[r["method"], n] = r["thresholds"]["f1"]
+            thr[r["method"], n] = r["thresholds"][a.point]
     names = [f.stem for f in sorted(Path(a.data).glob("*.npz")) if all((m, f.stem) in thr for m in a.methods)]
     with ProcessPoolExecutor(a.workers) as ex:
         rows = [r for part in ex.map(partial(run_site, a=a, thr=thr), names) for r in part]
@@ -100,7 +101,7 @@ def main():
                                 hazard_free=("hazard_cells", lambda x: (x == 0).mean()), base=("base_km", "sum"))
     g["hazard_cells_per_km"] = g.hazard_cells / g.km; g["detour"] = g.km / g.base - 1
     g = g.loc[["none", *a.methods, "oracle"], ["routes", "hazard_cells_per_km", "hazard_free", "detour"]].round(3)
-    g.to_csv(out / "traverse.csv"); d.round(3).to_csv(out / "traverse_routes.csv", index=False)
+    g.to_csv(out / f"traverse_{a.point}.csv"); d.round(3).to_csv(out / f"traverse_routes_{a.point}.csv", index=False)
     print(g.to_string())
     # Belirsizlik: saha bazında eşleştirilmiş bootstrap, rota başına tehlikeli hücre farkı
     q = d.pivot_table(index="site", columns="method", values="hazard_cells", aggfunc="mean")

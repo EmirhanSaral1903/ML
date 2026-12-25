@@ -75,7 +75,7 @@ GeoTIFF (THEMIS) ──────┘                                          
 ## Run it
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements.txt pytest
 bash tests/smoke_test.sh     # synthetic data, no download
 bash run_pipeline.sh         # downloads THEMIS + Robbins data from USGS; trains on CPU
 ```

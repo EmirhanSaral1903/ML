@@ -53,7 +53,7 @@ Class weights in the loss push predictions toward the rare class. Adding a const
 ## Run it
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements.txt pytest
 SYNTH=1 bash tests/smoke_test.sh     # synthetic data, no download
 ```
 

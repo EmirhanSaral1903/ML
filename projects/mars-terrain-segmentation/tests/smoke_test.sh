@@ -3,6 +3,7 @@
 # Eğitim ağırlıksız (encoder_weights=none) başlar; sayılar anlamlı değildir, sadece kodun çalıştığını gösterir.
 set -euo pipefail
 cd "$(dirname "$0")/../src"
+python -m pytest -q ../tests
 D=../data/ai4mars_small; S=../data/splits_small; R=../runs/smoke
 # İndirme olmadan, sentetik veriyle (CI bunu çalıştırır):  SYNTH=1 bash tests/smoke_test.sh
 if [ "${SYNTH:-0}" = 1 ]; then
