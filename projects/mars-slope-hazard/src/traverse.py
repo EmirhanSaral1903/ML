@@ -21,8 +21,9 @@ import numpy as np
 import pandas as pd
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import dijkstra
+from sklearn.isotonic import IsotonicRegression
 
-from data import Site
+from data import Site, folds, load_sites
 
 
 def graph(cost, valid, dx, dy):
@@ -59,6 +60,20 @@ def pick_pairs(s, n, dx, dy, min_km, rng):
     return out
 
 
+def slope_calibration(data, n_val):
+    """Her test sahası için, o katın EĞİTİM sahalarında öğrenilmiş monoton eğim -> tehlike olasılığı eğrisi."""
+    sites = load_sites(data); b = np.linspace(0, 60, 241); H = []
+    for s in sites:
+        i = np.clip(np.digitize(s.slope[s.valid], b) - 1, 0, len(b) - 2); y = s.y[s.valid]
+        H.append((np.bincount(i, minlength=len(b) - 1), np.bincount(i[y], minlength=len(b) - 1)))
+    out = {}
+    for _, tr, _, te in folds(sites, n_val=n_val):
+        n, k = (sum(H[i][j] for i in tr) for j in (0, 1)); u = n > 0; x = (b[:-1] + b[1:]) / 2
+        p = IsotonicRegression(y_min=0, y_max=1).fit(x[u], k[u] / n[u], sample_weight=n[u]).predict(x[u])
+        out.update({sites[i].name: (x[u], p) for i in te})
+    return out
+
+
 def run_site(name, a, thr):
     s = Site(Path(a.data) / f"{name}.npz"); rows = []
     dy = s.meta["res"]; dx = dy * np.cos(np.radians(s.meta["lat"])); w = s.y.shape[1]
@@ -66,9 +81,12 @@ def run_site(name, a, thr):
     haz = {"none": np.zeros_like(s.y), "oracle": s.y}
     for m in a.methods:
         q = s.slope if m == "slope" else np.load(Path(a.runs) / f"pred_{m}_s{a.seed}_{name}.npy")
-        haz[m] = q >= thr[m, name]
+        if a.point == "soft":                             # eğim olasılık değildir: eğitim sahalarında olasılığa çevrilir
+            haz[m] = np.interp(q, *thr[m, name]) if m == "slope" else np.clip(q.astype(float), 0, 1)
+        else:
+            haz[m] = q >= thr[m, name]
     for m, hz in haz.items():
-        g = graph(np.where(hz, a.penalty, 1.0), s.valid, dx, dy)
+        g = graph(1 + (a.penalty - 1) * hz.astype(float), s.valid, dx, dy)
         _, prev = dijkstra(g, directed=False, indices=[i for i, _ in pairs], return_predecessors=True)
         for k, (_, j) in enumerate(pairs):
             if prev[k, j] < 0:                            # veri boşluğu iki noktayı ayırıyor
@@ -83,15 +101,19 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--data", default="data/sites"); p.add_argument("--runs", default="runs/cv"); p.add_argument("--out", default="reports")
     p.add_argument("--methods", nargs="+", default=["slope", "hgb"]); p.add_argument("--seed", type=int, default=0)
-    p.add_argument("--workers", type=int, default=4); p.add_argument("--pairs", type=int, default=5); p.add_argument("--min-km", type=float, default=2.0)
-    p.add_argument("--point", choices=["f1", "r95"], default="f1", help="Doğrulamada seçilen eşik: en yüksek F1 ya da %%95 yakalama")
+    p.add_argument("--workers", type=int, default=4); p.add_argument("--n-val", type=int, default=6); p.add_argument("--pairs", type=int, default=5); p.add_argument("--min-km", type=float, default=2.0)
+    p.add_argument("--point", choices=["f1", "r95", "soft"], default="f1",
+                   help="Doğrulamada seçilen eşik (en yüksek F1 ya da %%95 yakalama); soft: eşik yok, maliyet olasılıkla orantılı")
     p.add_argument("--penalty", type=float, default=20.0)
     a = p.parse_args(); out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     thr = {}
     for f in Path(a.runs).glob(f"*_s{a.seed}_f*.json"):
         r = json.loads(f.read_text())
         for n in r["sites"]:
-            thr[r["method"], n] = r["thresholds"][a.point]
+            thr[r["method"], n] = r["thresholds"].get(a.point)
+    if a.point == "soft" and "slope" in a.methods:
+        for n, xy in slope_calibration(a.data, a.n_val).items():
+            thr["slope", n] = xy
     names = [f.stem for f in sorted(Path(a.data).glob("*.npz")) if all((m, f.stem) in thr for m in a.methods)]
     with ProcessPoolExecutor(a.workers) as ex:
         rows = [r for part in ex.map(partial(run_site, a=a, thr=thr), names) for r in part]
