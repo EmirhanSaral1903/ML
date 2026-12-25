@@ -30,6 +30,8 @@ def parse_args():
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--patience", type=int, default=30, help="Erken durdurma sabrı (epoch)")
     p.add_argument("--workers", type=int, default=4)
+    p.add_argument("--resume", action="store_true",
+                   help="runs/crater/<name>/weights/last.pt varsa yarıda kalan eğitimi sürdür")
     return p.parse_args()
 
 
@@ -37,10 +39,12 @@ def main():
     args = parse_args()
     from ultralytics import YOLO  # ağır import; --help hızlı kalsın
 
-    model = YOLO(args.model)
     # Mutlak yol: Ultralytics göreli project yolunun başına kendi runs_dir'ini ekliyor.
     project = str(Path("runs/crater").resolve())
-    model.train(
+    last = Path(project) / args.name / "weights/last.pt"
+    resume = args.resume and last.exists()
+    model = YOLO(str(last) if resume else args.model)
+    model.train(resume=True) if resume else model.train(
         data=args.data, epochs=args.epochs, imgsz=args.imgsz, batch=args.batch,
         device=args.device, project=project, name=args.name, seed=args.seed,
         deterministic=True, patience=args.patience, workers=args.workers,
