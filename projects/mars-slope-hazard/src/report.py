@@ -64,7 +64,8 @@ def main():
             if R:
                 rows.append(dict(method=m, operating_point=lab, seeds=len(R),
                                  **{k: round(np.mean([r[k] for r in R]), 3) for k in R[0]},
-                                 f1_range="–".join(f"{f([r['f1'] for r in R]):.3f}" for f in (min, max))))
+                                 f1_range="–".join(f"{f([r['f1'] for r in R]):.3f}" for f in (min, max)),
+                                 ap_range="–".join(f"{f(np.mean([s[n]['ap'] for n in names]) for s in d[m].values()):.3f}" for f in (min, max))))
     T = pd.DataFrame(rows); T.to_csv(out / "pooled.csv", index=False)
     print(T.to_string(index=False))
 
