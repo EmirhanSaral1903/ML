@@ -199,7 +199,7 @@ Bu deneyde indirme ~1 dakika sürdü: mozaik kesiti 54 MB, katalog 3 543 kayıt.
 
 - **Enlem bandı:** ±30° içinde. Yatay uzama 1/cos φ en fazla 1.13 (28°'de).
 - **Jeoloji:** Bölge, Hesperia Planum'u (Hesperian yaşlı, kırışık sırtlı volkanik ovalar), Tyrrhena Patera volkanını ve çevresindeki Noachian yaylalarını kapsıyor. Bu karışım modele kraterli ve az kraterli yüzeyleri birlikte gösteriyor. Görüntüdeki kanal ve vadi kenarları ile kırışık sırtlar (wrinkle ridges) yanlış pozitif kaynağı olabilir.
-- **Boyut:** 8 891 × 8 891 px, yaklaşık 790 bin km². Merkezi rasterin içinde kalan 2 657 krater var; bunların 1 103'ünün çapı ≥ 1.5 km.
+- **Boyut:** 8 891 × 8 891 px, yüzeyde yaklaşık 740 bin km² (piksel sayısından çıkan 790 bin km², izdüşümün yatay uzamasını da içerir). Merkezi rasterin içinde kalan 2 657 krater var; bunların 1 103'ünün çapı ≥ 1.5 km.
 
 Etiket kontrol görüntüsü (Adım 2) kutuların kraterlerle hizalı olduğunu gösterdi. Bu, Robbins kataloğu ile USGS kontrollü mozaiğinin bu bölgede aynı koordinat çerçevesinde olduğunu doğruluyor. Gözle fark edilebilir sistematik bir kayma yok; kontrol 100 m/px çözünürlüğünde, yani birkaç piksel hassasiyetinde yapıldı.
 
@@ -278,7 +278,7 @@ python src/hough_baseline.py --raster data/raw/themis_region.tif --meta data/pro
     --min-r 5 --max-r 80 --param1 650 --param2 15
 ```
 
-Parametreler **validation** kümesinde seçilir, test kümesine dokunulmaz. Ardından seçilen ayar test kümesinde bir kez çalıştırılır. Bu deneyde 24 ayar denendi ([`reports/tuning/hough_val_grid.txt`](reports/tuning/hough_val_grid.txt)). En iyi sonucu yüksek Canny eşikleri verdi (param1 = 650); yani sadece keskin kenarlar kullanıldığında daha iyi sonuç alındı. `--split-csv` verildiğinde tarama sadece o kümenin karolarında yapılır.
+Parametreler **validation** kümesinde seçilir, test kümesine dokunulmaz. Ardından seçilen ayar test kümesinde bir kez çalıştırılır. Bu deneyde 24 ayar denendi ([`reports/tuning/hough_val_grid.txt`](reports/tuning/hough_val_grid.txt)). Doğrulamada AP'si en yüksek ayar seçildi (param1 = 650, param2 = 15: AP 0.687, F1 0.764). F1'de param1 = 800 biraz öndeydi (0.775); test kümesinde denenmedi. En iyi sonuçları yüksek Canny eşikleri verdi; yani sadece keskin kenarlar kullanıldığında daha iyi sonuç alındı. `--split-csv` verildiğinde tarama sadece o kümenin karolarında yapılır.
 
 ### Adım 5: YOLO eğitimi ([`train.py`](src/train.py))
 
@@ -410,7 +410,7 @@ Daha güçlü bir test için `--test-region` ile jeolojik olarak farklı bir bö
 | `scale` | 0.2 | Sınırlı tutuldu: fiziksel ölçek (m/px) sabit ve küçük kraterler tespit sınırına yakın |
 | `mosaic` | 1.0 | Ultralytics varsayılanı; küçük nesnelerde bağlamı çeşitlendirir |
 | `seed`, `deterministic` | 42, True | Tekrar üretilebilirlik |
-| `patience` | 30 | Erken durdurma |
+| `patience` | 30 (bu deneylerde 20) | Erken durdurma |
 
 Model boyutu için `yolo11n` (hızlı) ve `yolo11s` (önerilen başlangıç) iyi seçenekler. Daha büyük model denemeden önce veri ve etiket kalitesine bak.
 
@@ -594,7 +594,7 @@ YOLO'nun üstünlüğü dört testte de sıfırdan ayrılıyor. MC-22'deki skorl
 | **Yakında hiç katalog krateri yok** | **1** | **0** | **3** |
 | Toplam FP | 12 | 12 | 38 |
 
-FP'lerin %90'dan fazlası katalogdaki bir kraterin üstünde. Örnek kırpıntılarda ([MC-22 FP](reports/errors/mc22_s42_fp_samples.png)) bunların çoğu açıkça görünen, taze kraterler. Sorun, eşiğin iki tarafa ayrı ayrı uygulanması: katalogda 1.4 km olan bir kraterin çapı 1.6 km tahmin edilirse, tespit filtreden geçer ama katalog krateri geçmez ve sonuç FP sayılır.
+Üç testteki 62 FP'nin 53'ü (%85) katalogdaki bir kraterin üstünde, 5'i raster kenarında kesik krater; yalnızca 4'ünün yakınında katalog krateri yok. Örnek kırpıntılarda ([MC-22 FP](reports/errors/mc22_s42_fp_samples.png)) bunların çoğu açıkça görünen, taze kraterler. Sorun, eşiğin iki tarafa ayrı ayrı uygulanması: katalogda 1.4 km olan bir kraterin çapı 1.6 km tahmin edilirse, tespit filtreden geçer ama katalog krateri geçmez ve sonuç FP sayılır.
 
 **5. Recall'ı sınırlayan başlıca etken farklı bölgede kayan skor kalibrasyonu.**
 
@@ -644,7 +644,7 @@ Eğitilmiş model gömülü ya da GPU'suz bir ortama taşınacaksa iki soru öne
 Süreler 640 px'lik tek karonun ileri geçiş medyanı (karo okuma ve NMS hariç); Intel Xeon 2.30 GHz, paylaşımlı sanal makine.
 
 - **ONNX FP32 kayıpsız.** Test sonuçları PyTorch ile aynı.
-- **INT8 sıralamayı koruyor, skorları kaydırıyor.** AP en fazla 0.008 düşüyor. Ama aynı kraterlerin skoru medyan 0.04–0.05 azalıyor. Skorların zaten düşük olduğu MC-12'de bu, sabit eşikte F1'i 0.59'dan 0.52'ye indiriyor. Eşiği yeniden seçmek kaybın yaklaşık yarısını geri veriyor. Yalnızca AP'ye bakan biri bu kaybı görmez.
+- **INT8 sıralamayı koruyor, skorları kaydırıyor.** Testlerde AP en fazla 0.008 düşüyor. Ama aynı kraterlerin skoru medyan 0.04–0.05 azalıyor. Skorların zaten düşük olduğu MC-12'de bu, sabit eşikte F1'i 0.59'dan 0.52'ye indiriyor. Eşiği yeniden seçmek kaybın yaklaşık yarısını geri veriyor. Yalnızca AP'ye bakan biri bu kaybı görmez.
 - **s7'deki +0.02 iyileşme değil, gürültü.** Fark 109 kraterde 2–3 tespit.
 - **Bütün modeli nicemlemek modeli bozuyor.** Çıktı tensöründe kutu koordinatları (0–640) ile skorlar (0–1) yan yana. Tek bir INT8 ölçeği ikisine birden uygulanınca bütün skorlar 0'a yuvarlanıyor (AP = 0). Bu yüzden başlığın son 24 düğümü FP32 bırakıldı; [`tests/test_onnx.py`](tests/test_onnx.py) bunu iki yönde de sınıyor.
 - **Sınır:** Ölçüm masaüstü/sunucu CPU'sunda. Jetson gibi bir kartta TensorRT ile hız ve kayıp farklı olur; elimde donanım olmadığı için ölçmedim. Ham sonuçlar: [`reports/onnx/`](reports/onnx/).
@@ -678,7 +678,7 @@ Asıl kanıt MC-12 ve MC-20; MC-22'de büyük krater sayısı çok az. MC-20 son
 | | Hough | 0.70 | 0.73 | 0.59 | 0.62 |
 | MC-12 | YOLO11n | 0.59 | 0.59 | 0.64 | **0.69** |
 | | Hough | 0.40 | 0.42 | 0.27 | 0.29 |
-| MC-20 | YOLO11n | 0.65 | 0.66 | 0.66 | **0.72** |
+| MC-20 | YOLO11n | 0.65 | 0.66 | 0.66 | **0.71** |
 | | Hough | 0.51 | 0.55 | 0.36 | 0.39 |
 
 - MC-22'de YOLO'nun 12 yanlış alarmının 6'sı bu sınır etkisinden geliyordu.
