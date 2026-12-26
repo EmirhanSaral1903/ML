@@ -317,7 +317,7 @@ mIoU 0.829'dan 0.848'e çıkıyor; diğer sınıflar neredeyse hiç etkilenmiyor
 | IoU, min3 | 0.330 | 0.451 |
 
 **Yorum.**
-- Kaydırma yanlış pozitifleri azaltıyor, ama doğru pozitifler de neredeyse aynı oranda azalıyor. Bu yüzden net kazanç küçük.
+- Kaydırma yanlış pozitifleri azaltıyor, ama doğru pozitifler de azalıyor (%33'e karşı %19). Yanlış pozitifler hâlâ doğru pozitiflerin 6,6 katı olduğu için net kazanç küçük.
 - Sebebi 9.4'teki bulgu: testteki hatanın çoğu, kayıp ağırlıklarından doğan genel bir kaymadan değil, belirsiz ana kaya bölgelerinden geliyor. Tek bir sabit bu iki durumu birbirinden ayıramıyor.
 - min3'te (belirsizliği az pikseller) kaydırma daha etkili: IoU 0.33'ten 0.45'e çıkıyor. Bu da aynı yorumla uyumlu.
 

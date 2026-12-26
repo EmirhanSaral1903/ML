@@ -22,7 +22,7 @@ Each flood event is tested with a model that saw nothing of that event. Pixels o
 ![IoU per event](reports/loeo_per_event.png)
 
 - Against the best threshold method, the U-Net wins on 9 of 11 events. It loses on Bolivia (−0.04) and India (−0.06).
-- Results range from 0.23 to 0.85 depending on the event. That range describes what to expect on a new flood better than the average does.
+- Results range from 0.23 to 0.84 depending on the event. That range describes what to expect on a new flood better than the average does.
 - IoU alone can mislead. Sri Lanka scores 0.68, but only 34% of the actual *flood* water (water outside the JRC permanent-water mask) is found there. The score comes mostly from rivers and lakes that are already mapped.
 
 ### Where does the gain come from?
@@ -48,9 +48,9 @@ The official training, validation and test chips come from the same 10 events. T
 |---|---:|---:|---:|
 | U-Net | 0.682 | 0.595 | 0.087 |
 | Otsu (shipped) | 0.554 | 0.487 | 0.068 |
-| Global VH threshold | 0.530 | 0.478 | 0.052 |
+| Global VH threshold | 0.530 | 0.478 | 0.051 |
 
-Most of the gap comes from the two tests using different chips. Averaged over events, the part specific to the U-Net is only 0.01–0.03, but it is large for single events such as Somalia.
+Most of the gap comes from the two tests using different chips. Averaged over events, the part specific to the U-Net is only 0.01–0.03 compared with these two methods (0.05 compared with a VV threshold), but it is large for single events such as Somalia.
 
 Three training seeds on the official split give a test IoU of 0.680–0.687, so the differences above are not seed noise.
 
@@ -65,7 +65,7 @@ Comparing models on **identical chips** separates "hard chips" from "unseen even
 | Somalia | official test (6) | **0.334** | **0.566–0.611** | 0.367 |
 | Somalia | official validation (5) | 0.052 | 0.014–0.067 | 0.092 |
 
-- **India is a case of hard chips.** Having seen the event brings nothing on the test chips. The low event score comes from 40 difficult chips, where Otsu fails too. 55% of the false alarms lie within 50 m of labeled water, while only 24% of the land does.
+- **India is a case of hard chips.** Having seen the event brings nothing on the test chips. The low event score comes from 40 difficult chips, where Otsu fails too. 55% of the false alarms lie within 50 m of labeled water, while only 23% of the land does.
 - **Somalia is partly a generalization problem.** With the same radar input, a model that saw other Somalia chips scores almost twice as high on the test chips. The five validation chips fail for every model.
 
 An earlier version of this analysis concluded that VV/VH can't separate water from land in Somalia. The same-chip comparison showed that this was wrong. These comparisons rest on 5–40 chips, so read them as evidence and not as precise estimates.

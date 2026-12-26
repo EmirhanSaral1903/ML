@@ -231,7 +231,7 @@ Colab GPU'sunda bir epoch ~8–10 s sürdü, bir eğitim (60 epoch + değerlendi
 | Sri-Lanka | 0.678 | 0.649 (Otsu verilen) | +0.029 | 0.343 | 0.261 |
 | Ghana | 0.573 | 0.408 (Otsu verilen) | +0.165 | 0.640 | 0.375 |
 | Paraguay | 0.547 | 0.490 (eşik VH) | +0.057 | 0.508 | 0.814 |
-| USA | 0.543 | 0.508 (Otsu verilen) | +0.034 | 0.481 | 0.567 |
+| USA | 0.543 | 0.509 (Otsu verilen) | +0.034 | 0.481 | 0.567 |
 | India | 0.467 | **0.531** (Otsu verilen) | −0.064 | 0.726 | 0.507 |
 | Pakistan | 0.370 | 0.239 (eşik VV) | +0.131 | 0.488 | 0.630 |
 | Somalia | 0.226 | 0.151 (eşik VV) | +0.075 | 0.535 | 0.558 |
@@ -257,11 +257,11 @@ Resmi bölmede U-Net'in test skoru 0.682, aynı 10 olayın olaylar arası test s
 |---|---:|---:|---:|
 | U-Net | 0.682 | 0.595 | 0.087 |
 | Otsu, veri setiyle gelen | 0.554 | 0.487 | 0.068 |
-| Global eşik VH | 0.530 | 0.478 | 0.052 |
+| Global eşik VH | 0.530 | 0.478 | 0.051 |
 
 **Farkın kaynağı.** Klasik yöntemler olaylardan bir şey öğrenmiyor. Onlardaki fark, iki testin farklı karelerden oluşmasından geliyor: resmi test her olaydan birkaç rastgele kare içeriyor, olaylar arası test ise olayın tüm karelerini.
 
-**U-Net'e özgü kısım.** Olay bazında farklar karşılaştırıldığında, U-Net'in farkı klasik yöntemlerinkinden ortalama yalnızca 0.01–0.03 büyük. Sızıntının etkisi ortalamada küçük. İki olayda belirgin:
+**U-Net'e özgü kısım.** Olay bazında farklar karşılaştırıldığında, U-Net'in farkı klasik yöntemlerinkinden ortalama yalnızca 0.01–0.03 büyük (tablodaki iki yönteme göre; global VV eşiğine göre 0.05). Sızıntının etkisi ortalamada küçük. İki olayda belirgin:
 
 | Olay | U-Net'in farkı, klasik yöntemlerinkinden ne kadar büyük |
 |---|---:|
@@ -270,7 +270,7 @@ Resmi bölmede U-Net'in test skoru 0.682, aynı 10 olayın olaylar arası test s
 
 Somali'de U-Net, resmi testte 0.61 alırken o olayı hiç görmediğinde 0.23 alıyor. Bu, aynı olaydan kareler eğitimdeyken modelin o selin yerel görünümünü öğrendiğini gösteriyor. Ancak 0.61 ile 0.23 farklı karelerden hesaplandı. Aynı karelerde fark daha küçük, ama hâlâ büyük: 0.57–0.61'e karşı 0.33 ([6.6](#66-hata-incelemesi-hindistan-ve-somali)).
 
-**Sonuç.** Rastgele bölmenin iyimser olduğu beklentisi ortalamada küçük ama ölçülebilir çıktı. Gerçek risk, tek tek olaylarda ortaya çıkıyor. Bu yüzden yeni bir sel için beklenen başarının ölçüsü, olaylar arası testin 0.60'ı ve olaydan olaya 0.23–0.85 aralığı. Resmi testin 0.68'i bu ölçü değil.
+**Sonuç.** Rastgele bölmenin iyimser olduğu beklentisi ortalamada küçük ama ölçülebilir çıktı. Gerçek risk, tek tek olaylarda ortaya çıkıyor. Bu yüzden yeni bir sel için beklenen başarının ölçüsü, olaylar arası testin 0.60'ı ve olaydan olaya 0.23–0.84 aralığı. Resmi testin 0.68'i bu ölçü değil.
 
 ### 6.6 Hata incelemesi: Hindistan ve Somali
 
@@ -304,7 +304,7 @@ Train karelerinde resmi modelin skoru verilmiyor, çünkü o kareler eğitimde k
 
 **Hindistan: düşük skor çoğunlukla karelerden, hata su kenarında.**
 - Aynı 14 test karesinde olayı görmüş ve görmemiş model arasında fark yok (0.68). Olay skorunu 0.47'ye çeken, resmi bölmede train'e düşen 40 zor kare; Otsu da orada 0.32'ye düşüyor. Yani bu, yeni bir olaya genelleme sorunundan çok zor kareler sorunu.
-- Yanlış alarmların %55'i etiketli suyun 50 m yakınında; karanın ise yalnızca %24'ü bu bölgede. Yanlış alarm oranı su kenarında %22, uzakta %5.5, yani 4 kat. Hata haritalarında da (aşağıda, ilk üç satır) kırmızı alanlar mavi (doğru) su alanlarının çevresinde büyük lekeler halinde.
+- Yanlış alarmların %55'i etiketli suyun 50 m yakınında; karanın ise yalnızca %23'ü bu bölgede. Yanlış alarm oranı su kenarında %22, uzakta %5.5, yani 4 kat. Hata haritalarında da (aşağıda, ilk üç satır) kırmızı alanlar mavi (doğru) su alanlarının çevresinde büyük lekeler halinde.
 - Yanlış alarm piksellerinin VV medyanı −11.5 dB. Bu, açık suyun (TP, −19.5 dB) çok üstünde, karanın (TN, ~−8.5 dB) biraz altında; radarda "orta koyu" bir yüzey. Model bu ara değerleri su komşuluğunda su sayıyor.
 - Etiketli suyun kendisi de iki gruplu: VV histogramında −21 dB'de bir tepe (açık su) ve −12 dB civarında ikinci bir omuz var. Yani etiketçiler radarda koyu görünmeyen alanları da su olarak işaretlemiş. Kaçırılan su (FN) da bu parlak grupta (VV medyanı −9.5 dB). Model, yalnızca radara bakarak bu parlak suyu bulmaya çalışırken, ona benzeyen ara değerli karayı da su sanıyor.
 - Bu parlak suyun ne olduğunu (sular altında kalmış bitki örtüsü, sığ su, ya da etiket hatası) bu veriyle ayırt edemiyorum.
@@ -328,7 +328,7 @@ Train karelerinde resmi modelin skoru verilmiyor, çünkü o kareler eğitimde k
 | Pakistan | 0.52 | 0.09 | 0.37 |
 | USA | 0.28 | 0.10 | 0.54 |
 | Sri-Lanka | **0.72** | 0.03 | 0.68 |
-| Mekong | 0.17 | 0.01 | 0.85 |
+| Mekong | 0.17 | 0.01 | 0.84 |
 
 - Somali, koyu kara oranında açık ara en kötü olay; Pakistan ikinci. U-Net'in en kötü iki olayı da bunlar.
 - 11 olayda bu iki oranın U-Net IoU'suyla sıra korelasyonu −0.61 ve −0.58 (Spearman). Yön beklenen yönde, ama 11 noktayla bu kesin bir ilişki değil.
@@ -347,7 +347,7 @@ Resmi bölmedeki U-Net, aynı ayarlarla 3 farklı tohumla eğitildi (42, 1, 2). 
 | 42 | 24 | 0.45 | 0.682 | 0.682 | 0.681 | 0.687 |
 | 1 | 16 | 0.50 | 0.678 | 0.687 | 0.695 | 0.700 |
 | 2 | 32 | 0.40 | 0.693 | 0.680 | 0.671 | 0.693 |
-| **Aralık** | 16–32 | 0.40–0.50 | 0.015 | **0.007** | 0.024 | 0.013 |
+| **Aralık** | 16–32 | 0.40–0.50 | 0.015 | **0.007** | 0.023 | 0.014 |
 
 - **Havuzlanmış skorlar kararlı.** Test IoU'su 0.007'lik bir aralıkta. U-Net ile en iyi klasik yöntem arasındaki 0.10–0.13'lük fark bundan çok büyük.
 - **Olay bazında oynama daha büyük.** Resmi testte tek bir olayın IoU'su tohuma göre 0.014 (Nigeria) ile 0.046 (USA) arasında değişiyor; her olaydan yalnızca birkaç kare var. Bu yüzden 6.4'teki olay bazında ±0.05'ten küçük farklar anlamlı sayılmamalı.

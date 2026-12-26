@@ -93,7 +93,7 @@ A tiled scan with 160 px overlap loses craters larger than ~16 km. [`infer_multi
 
 ### How much of the error is an artifact of the metric?
 
-The 1.5 km cut-off is applied separately to detections and catalog. A 1.4 km crater measured as 1.6 km therefore counts as a false positive. `evaluate.py --boundary ignore` matches everything first and applies the cut-off to the catalog diameter only. YOLO's F1 becomes 0.73 / 0.85 / 0.59 / 0.66 (MC-22 s42 / MC-22 s7 / MC-12 / MC-20), and AP becomes 0.73 / 0.85 / 0.69 / 0.72. On MC-22, half of the 12 false positives in each split were caused by the cut-off. The main table keeps the stricter original rule.
+The 1.5 km cut-off is applied separately to detections and catalog. A 1.4 km crater measured as 1.6 km therefore counts as a false positive. `evaluate.py --boundary ignore` matches everything first and applies the cut-off to the catalog diameter only. YOLO's F1 becomes 0.73 / 0.85 / 0.59 / 0.66 (MC-22 s42 / MC-22 s7 / MC-12 / MC-20), and AP becomes 0.73 / 0.85 / 0.69 / 0.71. On MC-22, half of the 12 false positives in each split were caused by the cut-off. The main table keeps the stricter original rule.
 
 ### ONNX and INT8
 
@@ -125,7 +125,7 @@ GeoTIFF (THEMIS) ──────┘                                          
 - **Projection.** For each crater, four points at D/2 north, south, east and west are computed on the sphere and transformed into the raster's CRS. This gives the correct box in any projection. Predicted diameters use box height only, because width is stretched with latitude.
 - **Spatial split.** Tiles are assigned in 256 km blocks, and tiles crossing a block border are discarded (99 of 324). No pixel is shared between training and test.
 - **Matching.** Center distance ≤ 0.25·D and diameter error ≤ 0.25·D, computed on the sphere. These tolerances are my choice, not a literature standard.
-- **Baseline.** OpenCV Hough circles, with 24 settings compared on validation data.
+- **Baseline.** OpenCV Hough circles, with 24 settings compared on validation data. The one with the highest AP was used (F1 0.764; another setting reached 0.775).
 
 ## Run it
 
