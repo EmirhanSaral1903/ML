@@ -1,0 +1,19 @@
+setup,diam_km,craters,recall,ci_low,ci_high,run_min,run_max
+Hough,1.5–2,657,0.097,0.068,0.132,0.097,0.097
+Hough,2–3,501,0.349,0.283,0.419,0.349,0.349
+Hough,3–5,275,0.593,0.528,0.653,0.593,0.593
+Hough,5–10,236,0.347,0.278,0.421,0.347,0.347
+Hough,10–20,131,0.069,0.027,0.118,0.069,0.069
+Hough,≥20,114,0.0,0.0,0.0,0.0,0.0
+"YOLO, one training region",1.5–2,657,0.11,0.081,0.144,0.078,0.128
+"YOLO, one training region",2–3,501,0.483,0.422,0.548,0.431,0.537
+"YOLO, one training region",3–5,275,0.76,0.695,0.819,0.742,0.778
+"YOLO, one training region",5–10,236,0.669,0.609,0.728,0.653,0.682
+"YOLO, one training region",10–20,131,0.567,0.474,0.651,0.534,0.618
+"YOLO, one training region",≥20,114,0.17,0.111,0.228,0.14,0.193
+"YOLO, two training regions",1.5–2,657,0.394,0.347,0.446,0.274,0.484
+"YOLO, two training regions",2–3,501,0.676,0.617,0.738,0.603,0.75
+"YOLO, two training regions",3–5,275,0.823,0.772,0.871,0.785,0.844
+"YOLO, two training regions",5–10,236,0.822,0.767,0.871,0.818,0.826
+"YOLO, two training regions",10–20,131,0.756,0.667,0.831,0.702,0.786
+"YOLO, two training regions",≥20,114,0.237,0.174,0.3,0.184,0.281

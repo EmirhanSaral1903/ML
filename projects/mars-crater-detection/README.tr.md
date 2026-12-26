@@ -126,6 +126,7 @@ mars-crater-detection/
 │   ├── seed_summary.py       # tohum tekrarlarının özeti ve en kötü durum farkı
 │   ├── inspect_errors.py     # FP/FN örnek kırpıntıları
 │   ├── error_breakdown.py    # FP/FN'lerin nedenlere göre sayısal dağılımı
+│   ├── size_recall.py        # krater çapına göre recall ve güven aralığı
 │   ├── export_onnx.py        # ONNX FP32 + statik INT8 dışa aktarma
 │   └── benchmark_latency.py  # PyTorch / ONNX Runtime süre ölçümü
 ├── tests/
@@ -732,13 +733,40 @@ Tohum 42'nin ayrıntısı ve test alanı üzerinden bootstrap aralıkları:
 - Tek bölgeli model de MC-12'de ~25 etiketle, yeniden eğitilmeden 0.69'a çıkıyor ([10.7](#107-yeni-bölgede-eşik-için-kaç-etiket-yeter)). Yeni bölgede hiç etiket yoksa çeşitli veri, biraz etiket varsa eşik ayarı ucuz bir ilk adım.
 - **Sınır:** Düzen başına üç tohum, eğitimden eğitime değişimi ancak kabaca gösterir. Tek bölge çifti ve tek karo seçimi denendi.
 
-Bu sayfadaki diğer bütün sonuçlar yalnızca MC-22 ile eğitilen modellere ait. Dosyalar: [bütün tohumlar](reports/mixed/seeds.csv), [tohum özeti](reports/mixed/seeds_summary.csv), [tohum 42](reports/mixed/summary.csv), [bootstrap](reports/mixed/bootstrap_ci.csv), [MC-12 grafiği](reports/mixed/mc12_evaluation.png).
+Aksi belirtilmedikçe bu sayfadaki diğer sonuçlar yalnızca MC-22 ile eğitilen modellere ait. Dosyalar: [bütün tohumlar](reports/mixed/seeds.csv), [tohum özeti](reports/mixed/seeds_summary.csv), [tohum 42](reports/mixed/summary.csv), [bootstrap](reports/mixed/bootstrap_ci.csv), [MC-12 grafiği](reports/mixed/mc12_evaluation.png).
 
 ```bash
 python src/mix_regions.py --regions data/processed data/mc20/processed --n-train 152 --out data/mixed
 python src/train.py --data data/mixed/data.yaml --model yolo11n.pt --epochs 80 --patience 20 --batch 8 --device cpu --name yolo11n_mixed
 bash run_seeds.sh 42 0 1     # tohum 42 ağırlıkları hazır olmalı; 0 ve 1'i eğitir, üçünü de değerlendirir
 python src/seed_summary.py --runs results/seeds --out reports/mixed
+```
+
+### 10.9 Hangi boydaki kraterler kaçıyor?
+
+MC-12'de katalog çapına göre bulunan krater oranı. YOLO değerleri üç eğitim tohumunun ortalaması, parantez içindekiler 111 km'lik blokların yeniden örneklenmesiyle bulunan %95 güven aralığı ([tablo](reports/size/recall_by_size.csv)).
+
+| Çap (km) | Krater | Hough | YOLO, yalnızca MC-22 | YOLO, MC-22 + MC-20 |
+|---|---:|---:|---|---|
+| 1.5–2 | 657 | 0.10 | 0.11 (0.08–0.14) | **0.39** (0.35–0.45) |
+| 2–3 | 501 | 0.35 | 0.48 (0.42–0.55) | **0.68** (0.62–0.74) |
+| 3–5 | 275 | 0.59 | 0.76 (0.70–0.82) | **0.82** (0.77–0.87) |
+| 5–10 | 236 | 0.35 | 0.67 (0.61–0.73) | **0.82** (0.77–0.87) |
+| 10–20 | 131 | 0.07 | 0.57 (0.47–0.65) | **0.76** (0.67–0.83) |
+| ≥ 20 | 114 | 0.00 | 0.17 (0.11–0.23) | **0.24** (0.17–0.30) |
+
+- **Kaçan kraterlerin yarısı 1.5–2 km çapında**, yani yalnızca 15–20 piksel genişliğinde. Bu aralıkta yalnızca MC-22 ile eğitilen YOLO, taşınan eşiğiyle Hough'tan iyi değil.
+- Bu kayıpların yarıya yakını bulunuyor ama düşük skor alıyor: mümkün olan en iyi eşikle bu aralıkta recall 0.11'den 0.51'e çıkıyor. 1.5 km sınırı da burada kayıp ekleyebilir, çünkü 1.4 km ölçülen 1.6 km'lik krater eleniyor; bunun payını ölçmedim.
+- İki bölgeyle eğitimin fazladan bulduğu kraterlerin yarısı da bu aralıkta. Tohuma en duyarlı aralık da bu (0.27–0.48).
+- 20 km ve üstünde daha iyi bir eşik pek işe yaramıyor (0.17 → 0.22), çünkü karolar bu kraterler için küçük. Çözümü iki ölçekli tarama ([`infer_multiscale.py`](src/infer_multiscale.py)).
+
+![Çapa göre recall](reports/size/recall_by_size.png)
+
+```bash
+S=results/seeds     # run_seeds.sh çıktıları
+python src/size_recall.py --out reports/size --setups "Hough=results/mc12/hough_eval" \
+    "YOLO, one training region=$S/mc22_42/mc12,$S/mc22_0/mc12,$S/mc22_1/mc12" \
+    "YOLO, two training regions=$S/mixed_42/mc12,$S/mixed_0/mc12,$S/mixed_1/mc12"
 ```
 
 ## 11. Bilinen sınırlamalar
