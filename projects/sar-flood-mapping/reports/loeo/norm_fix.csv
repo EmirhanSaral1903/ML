@@ -1,0 +1,4 @@
+event,iou_old,iou_fixed,diff,threshold_old,threshold_fixed,iou_old_at_0.5,iou_fixed_at_0.5,diff_at_0.5
+Mekong,0.8446,0.8392,-0.0054,0.40,0.40,0.8555,0.8537,-0.0018
+India,0.4673,0.4857,0.0184,0.45,0.45,0.4816,0.4956,0.0140
+Ghana,0.5731,0.5510,-0.0221,0.40,0.45,0.5366,0.5375,0.0009
