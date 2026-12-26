@@ -1,0 +1,6 @@
+method,pooled_ece,median_site_ece,worst_site_ece,mean_site_brier,median_abs_share_error,sites_share_off_over_5pp,sites
+slope,0.0053,0.0445,0.3024,0.0787,0.0321,16,48
+hgb,0.0074,0.0347,0.2885,0.0683,0.0305,13,48
+hgb_platt,0.0078,0.0416,0.311,0.0702,0.0243,15,48
+hgb_isotonic,0.0121,0.0399,0.3118,0.0701,0.0246,14,48
+unet,0.0119,0.049,0.3183,0.071,0.0409,21,48
