@@ -4,7 +4,9 @@
 
 [English](README.md) | **Türkçe**
 
-Makine öğrenmesi çalışmalarım: temel algoritmaların sıfırdan uygulamaları, kurs alıştırmaları ve uzaktan algılama / gezegen haritacılığı odaklı projeler.
+Uzaktan algılama ve gezegen haritacılığı odaklı makine öğrenmesi projelerim. Gebze Teknik Üniversitesi Harita Mühendisliği öğrencisiyim (Emirhan Saral).
+
+Her projede aynı kurallar geçerli: geçilmesi gereken klasik bir yöntem, bölgeye, güne ya da olaya göre ayrılmış test verisi, yalnızca doğrulama verisinde seçilen eşikler ve modelin nerede başarısız olduğunu gösteren bir hata analizi.
 
 ## Öne çıkan projeler
 
@@ -24,16 +26,17 @@ Makine öğrenmesi çalışmalarım: temel algoritmaların sıfırdan uygulamala
 ```
 ML/
 ├── projects/       # Portföy projeleri; her birinin kendi README'si, kodu ve requirements.txt dosyası var
-├── fundamentals/   # Algoritmaların NumPy ile sıfırdan uygulamaları
-├── courses/        # Kurs ve kitap alıştırmaları (kaynağı belirtilerek)
-└── notes/          # Kavram notları ve türetimler (Markdown)
+├── docs/           # Genel görsel, test edilen sürümler, sıradaki proje planı
+├── fundamentals/   # Algoritmaların NumPy ile sıfırdan uygulamaları (planlandı, henüz boş)
+├── courses/        # Kurs ve kitap alıştırmaları (planlandı, henüz boş)
+└── notes/          # Kavram notları ve türetimler (planlandı, henüz boş)
 ```
 
 ## Kurallar
 
 - **Veri, model ağırlıkları ve çıktılar depoya girmez** (`.gitignore`). Her proje README'si verinin nereden ve nasıl indirileceğini anlatır. Sonuç tabloları ve şekiller `reports/` altındadır.
 - **Her push'ta bütün projeler sentetik veriyle uçtan uca çalıştırılır** ([iş akışı](.github/workflows/tests.yml)). Bu, kodun çalıştığını denetler; raporlanan skorları yeniden üretmez.
-- Her proje kendi `requirements.txt` dosyasını içerir ve random seed'leri sabitler.
+- Her proje kendi `requirements.txt` dosyasını içerir ve random seed'leri sabitler. Testlerin geçtiği kesin sürümler: [`docs/tested-versions.txt`](docs/tested-versions.txt).
 - Notebook'lar keşif için kullanılır. Kalıcı kod `src/` altında `.py` dosyalarına taşınır. Notebook çıktıları commit'ten önce temizlenir (`pip install nbstripout && nbstripout --install`).
 - API anahtarları `.env` dosyasında tutulur; bu dosya asla commit edilmez.
 - Takım projelerinden (KIRAY, Rover) kod ve veri, açık izin olmadan bu depoya konmaz.

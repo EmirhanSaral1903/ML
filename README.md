@@ -35,13 +35,14 @@ Predicts the steep slopes seen by HiRISE from 20 m CTX terrain models, at 48 sit
 ```
 ML/
 ├── projects/       # portfolio projects, each with its own README, code and requirements.txt
-├── fundamentals/   # algorithms from scratch with NumPy (planned)
-├── courses/        # course and book exercises, with sources
-└── notes/          # concept notes and derivations
+├── docs/           # overview figure, tested versions, plan for the next project (Turkish)
+├── fundamentals/   # algorithms from scratch with NumPy (planned, empty so far)
+├── courses/        # course and book exercises (planned, empty so far)
+└── notes/          # concept notes and derivations (planned, empty so far)
 ```
 
 - **Data, model weights and raw outputs are not committed.** Each README explains how to get the data. Result tables and figures are under `reports/`.
-- **Each project has its own `requirements.txt`** and fixed random seeds.
+- **Each project has its own `requirements.txt`** and fixed random seeds. The exact versions that pass all tests are in [`docs/tested-versions.txt`](docs/tested-versions.txt).
 - **Every push runs all projects end to end on synthetic data** ([workflow](.github/workflows/tests.yml)). This checks that the code works. It doesn't reproduce the reported scores.
 - Notebook outputs are cleared before committing, and permanent code lives in `src/`.
 - API keys stay in `.env`, which is never committed.
