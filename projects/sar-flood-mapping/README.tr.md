@@ -452,7 +452,15 @@ Colab GPU'sunda bir U-Net eğitimi ~10–12 dakika sürdü. Toplam 13 eğitim ya
 
 - **Küçük veri:** Elle etiketlenmiş 446 kare ve 11 olay var. Olay bazında sonuçlar tek bir selin özelliklerine bağlı; olay ortalamasının belirsizliği yüksek.
 - **LOEO katlarında tek eğitim:** Tohum tekrarı yalnızca resmi bölmede yapıldı (6.7). LOEO katları birer kez eğitildi.
-- **LOEO'da normalizasyon istatistikleri tam ayrık değildi:** U-Net'in kullandığı bant ortalaması ve std'si resmi train karelerinin tamamından hesaplanmıştı, yani dışarıda bırakılan olayın kareleri de içindeydi (etiketler değil). O olay çıkarılınca ortalama en çok 0.3 dB, std en çok %7 değişiyor. Eğitimde her bant zaten ±1 dB rastgele kaydırıldığı için etkinin küçük olmasını bekliyorum, ama ölçmedim. Kod artık istatistikleri her katta ayrı hesaplıyor (`common.norm_stats`); buradaki sonuçları veren modeller yeniden eğitilmedi. Ağaç modeli ve eşik yöntemleri bundan etkilenmiyor.
+- **LOEO'da normalizasyon istatistikleri tam ayrık değildi:** U-Net'in kullandığı bant ortalaması ve std'si resmi train karelerinin tamamından hesaplanmıştı, yani dışarıda bırakılan olayın kareleri de içindeydi (etiketler değil). Kod artık istatistikleri her katta ayrı hesaplıyor (`common.norm_stats`). İstatistikleri en çok değişen üç kat (ortalamada en çok 0.3 dB, std'de %7) düzeltilmiş kodla yeniden eğitildi ([tablo](reports/loeo/norm_fix.csv)):
+
+  | Olay | Eski IoU | Düzeltilmiş IoU | Fark | Eşik 0.5'te sabitken fark |
+  |---|---:|---:|---:|---:|
+  | Mekong | 0.845 | 0.839 | −0.005 | −0.002 |
+  | India | 0.467 | 0.486 | +0.018 | +0.014 |
+  | Ghana | 0.573 | 0.551 | −0.022 | +0.001 |
+
+  Ölçütü eğitimden önce koydum: fark, Bolivya'daki 0.023'lük tohum aralığının altında kalırsa etki gürültüden ayrılamaz sayılacaktı. Üçü de altında, ama Ghana ancak kıl payı. Ghana'daki fark 0.5 eşiğinde kayboluyor; yani haritanın kendisinden çok, doğrulamada seçilen eşikten geliyor. Ortalama fark −0.003. Eski skorların şişirilmiş olduğuna dair bir işaret yok, ama kat başına tek eğitimle 0.02 büyüklüğünde bir etki dışlanamaz. Bu sayfadaki tablolar hâlâ ilk modellere ait; kalan katlar ölçüt gereği yeniden eğitilmedi. Yeni eğitimler Colab GPU'su yerine CPU'da yapıldı. Ağaç modeli ve eşik yöntemleri bundan etkilenmiyor.
 - **Hata incelemesi iki olayla sınırlı:** Ayrıntılı inceleme yalnızca Hindistan ve Somali için yapıldı (6.6). Parlak etiketli suyun ne olduğu (bitki altı su, sığ su, etiket hatası) yalnızca radarla belirlenemedi.
 - **Zayıf etiketler kullanılmadı:** Veri setinde Otsu ve Sentinel-2'den türetilmiş ~4 000 zayıf etiketli kare daha var. Bunlar kullanılmadı.
 - **Yalnızca radar:** Sentinel-2 optik bantları ve DEM (eğim, HAND) kullanılmadı. Bu katmanlar radar gölgesi ve kum gibi yanlış alarmları azaltabilir.
