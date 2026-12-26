@@ -78,7 +78,27 @@ Seed 42 in detail, with bootstrap intervals over the test area:
 - The MC-22-only model reaches a similar F1 with ~25 labeled MC-12 craters and no retraining (0.69, section above).
 - **Limit:** three seeds per setup show the spread only roughly. Only one region pair and one draw of tiles were tried.
 
-All other results on this page use the MC-22-only models. Tables: [every seed](reports/mixed/seeds.csv), [seed summary](reports/mixed/seeds_summary.csv), [seed 42](reports/mixed/summary.csv), [bootstrap](reports/mixed/bootstrap_ci.csv).
+Unless a table says otherwise, all other results on this page use the MC-22-only models. Tables: [every seed](reports/mixed/seeds.csv), [seed summary](reports/mixed/seeds_summary.csv), [seed 42](reports/mixed/summary.csv), [bootstrap](reports/mixed/bootstrap_ci.csv).
+
+### Which sizes are missed?
+
+Share of MC-12 craters found, by catalog diameter. YOLO values are means over three training seeds, with 95% intervals from resampling 111 km blocks ([table](reports/size/recall_by_size.csv)).
+
+| Diameter (km) | Craters | Hough | YOLO, MC-22 only | YOLO, MC-22 + MC-20 |
+|---|---:|---:|---|---|
+| 1.5–2 | 657 | 0.10 | 0.11 (0.08–0.14) | **0.39** (0.35–0.45) |
+| 2–3 | 501 | 0.35 | 0.48 (0.42–0.55) | **0.68** (0.62–0.74) |
+| 3–5 | 275 | 0.59 | 0.76 (0.70–0.82) | **0.82** (0.77–0.87) |
+| 5–10 | 236 | 0.35 | 0.67 (0.61–0.73) | **0.82** (0.77–0.87) |
+| 10–20 | 131 | 0.07 | 0.57 (0.47–0.65) | **0.76** (0.67–0.83) |
+| ≥ 20 | 114 | 0.00 | 0.17 (0.11–0.23) | **0.24** (0.17–0.30) |
+
+- **Half of the misses are 1.5–2 km craters**, only 15–20 pixels wide. There the MC-22-only YOLO is no better than Hough at its transferred threshold.
+- Almost half of these misses are found but scored too low: with the best possible threshold, recall in this bin rises from 0.11 to 0.51. The 1.5 km cut-off can also add misses here, because a 1.6 km crater measured as 1.4 km is discarded. I didn't measure how many.
+- Half of the additional craters found after training on two regions are also in this bin. It is the bin that depends most on the seed (0.27–0.48).
+- For craters ≥ 20 km a better threshold hardly helps (0.17 → 0.22), because the tiles are too small for them. The next section addresses this.
+
+![Recall by crater size](reports/size/recall_by_size.png)
 
 ### Large craters: a second pass at lower resolution
 
