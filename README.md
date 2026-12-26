@@ -50,6 +50,8 @@ ML/
 
 Code comments and the detailed READMEs (`README.tr.md`) are in Turkish.
 
+The code was developed with AI assistance (Claude Code).
+
 ## License
 
 Code is released under the [MIT license](LICENSE). Third-party data, images and libraries keep their own licenses.

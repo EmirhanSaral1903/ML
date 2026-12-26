@@ -41,6 +41,8 @@ ML/
 - API anahtarları `.env` dosyasında tutulur; bu dosya asla commit edilmez.
 - Takım projelerinden (KIRAY, Rover) kod ve veri, açık izin olmadan bu depoya konmaz.
 
+Kod yapay zekâ yardımıyla (Claude Code) geliştirildi.
+
 ## Lisans
 
 Kod [MIT](LICENSE) lisansıyla dağıtılır. Üçüncü taraf veri, görsel ve kütüphaneler kendi lisanslarına tabidir.
