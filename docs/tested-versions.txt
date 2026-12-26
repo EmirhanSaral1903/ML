@@ -1,0 +1,24 @@
+# Bütün projelerin testlerinin birlikte geçtiği sürümler (Python 3.13.18, CPU, 26 Aralık 2026).
+# Projelerin requirements.txt dosyaları yalnızca alt sınır verir; ileride bir güncelleme kodu bozarsa buradaki sürümlere dön.
+# Terrain ve SAR modelleri Colab GPU'sunda eğitildi; oradaki sürümler kaydedilmedi.
+numpy==2.5.3
+pandas==3.0.5
+scipy==1.18.1
+scikit-learn==1.10.0
+matplotlib==3.11.2
+pillow==13.0.0.post1
+pyyaml==6.0.3
+joblib==1.6.0
+requests==2.34.2
+rasterio==1.5.2
+affine==3.0.1
+pyproj==3.8.0
+opencv-python-headless==5.1.0.95
+torch==2.15.0
+torchvision==0.29.2
+segmentation-models-pytorch==0.6.0
+ultralytics==8.4.231
+onnx==1.24.0
+onnxslim==0.1.101
+onnxruntime==1.29.0
+pytest==9.1.1
