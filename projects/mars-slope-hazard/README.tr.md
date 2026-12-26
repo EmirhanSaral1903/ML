@@ -63,6 +63,27 @@ Her sahada, aralarında en az 2 km olan 5 rastgele başlangıç–hedef çifti e
 - Olasılık maliyetiyle, öğrenilmiş harita eğim haritasına göre rota başına 5 tehlikeli hücre kazandırıyor (%95 GA 4–7). Temkinli eşikte, öğrenilmiş haritayla planlanan rotalar eğim haritasıyla planlananlara göre rota başına 10 tehlikeli hücre daha az geçiyor (%95 GA 7–14, sahalar yeniden örneklendi). Yol uzaması benzer.
 - HiRISE satırına kalan mesafe, 20 m'lik veriyle planlamanın bedeli. Dört rotadan üçü hâlâ en az bir tehlikeli hücreden geçiyor.
 
+### Olasılıklara güvenilebilir mi?
+
+Yukarıdaki rota maliyeti tahmin edilen olasılığı doğrudan kullanıyor; yani "%80" denen hücrelerin yaklaşık %80'i gerçekten tehlikeli olmalı. Doğrulama sahalarında öğrenilen iki düzeltme de (Platt ve izotonik regresyon) denendi.
+
+| Yöntem | Kalibrasyon hatası, havuzda | Saha medyanı | En kötü saha | Saha başına Brier skoru |
+|---|---:|---:|---:|---:|
+| Olasılığa çevrilmiş CTX eğimi | 0.005 | 0.045 | 0.30 | 0.079 |
+| **Ağaç modeli, düzeltmesiz** | 0.007 | **0.035** | 0.29 | **0.068** |
+| Ağaç modeli + Platt | 0.008 | 0.042 | 0.31 | 0.070 |
+| Ağaç modeli + izotonik | 0.012 | 0.040 | 0.31 | 0.070 |
+| U-Net (tohum 0) | 0.012 | 0.049 | 0.32 | 0.071 |
+
+Kalibrasyon hatası, 10 olasılık aralığında tahmin ile gerçekleşen oran arasındaki ortalama farktır. Brier skoru, olasılığın ortalama kare hatasıdır. İkisinde de düşük olan iyidir.
+
+- **Bütün sahaların ortalamasında evet.** Ağaç modelinin %80–90 verdiği hücrelerin %83'ü gerçekten tehlikeli.
+- **Tek bir yeni sahada daha az.** Tahmin edilen tehlikeli alan payı 48 sahanın 13'ünde 5 yüzde puandan fazla şaşıyor. En kötü sahada hücrelerin %55'i tehlikeli, ağaç modeli %26 diyor; CTX eğimi ve U-Net de aynı sahada aynı ölçüde yanılıyor. Havuzlanmış eğri bunu gizliyor, çünkü ters yöndeki hatalar birbirini götürüyor.
+- **Hatalar ortalamaya doğru çekiyor.** Tehlikesi en az 16 saha medyan 2,6 puan fazla, en çok 16 saha 2,7 puan eksik tahmin ediliyor.
+- **6 doğrulama sahasıyla düzeltmek ortalamada durumu kötüleştiriyor.** Brier skoru Platt ile 0.0019 (%95 GA 0.0005–0.0034), izotonik regresyonla 0.0018 (0.0005–0.0032) artıyor. Sahaların yaklaşık yarısı iyileşiyor, ama tehlikeli alan payı 10 puandan fazla şaşan saha sayısı 1'den 7'ye çıkıyor. Altı saha yeni bir sahayı temsil etmeye yetmiyor; bu yüzden düzeltmesiz olasılıklar kullanılmaya devam ediyor.
+
+![Kalibrasyon](reports/calibration.png)
+
 ### İki arazi modeli üst üste oturmuyor
 
 Öğrenmeden önce HiRISE modelini CTX'e oturtmak için **medyan 250 m (en fazla 717 m)** kaydırmak gerekti. Kaymanın kuzey–güney bileşeni enlemle birlikte, derece başına 8,4 m artıyor (R² 0,55; Spearman 0,75).
@@ -105,6 +126,7 @@ for s in 0 1 2; do python src/run_cv.py --methods unet --seed $s --save-preds; d
 for s in 1 2; do python src/run_cv.py --methods hgb --seed $s --out runs/hgb_seeds; done   # ağaç modeli için tohum denetimi, tablolara girmez
 python src/report.py && python src/analysis.py
 for p in f1 r95 soft; do python src/traverse.py --point $p; done
+python src/calibration.py
 python src/learning_curve.py
 python src/run_cv.py --methods slope hgb --thr 25 --out runs/thr25
 ```
@@ -118,6 +140,7 @@ python src/run_cv.py --methods slope hgb --thr 25 --out runs/thr25
 | [`src/report.py`](src/report.py) | Tablolar, bootstrap, haritalar |
 | [`src/analysis.py`](src/analysis.py) | Eş-kayıtın etkisi, CTX eğim yanlılığı |
 | [`src/traverse.py`](src/traverse.py) | Rota deneyi |
+| [`src/calibration.py`](src/calibration.py) | Olasılıkların güvenilirliği ve düzeltme denemesi |
 | [`src/learning_curve.py`](src/learning_curve.py) | Eğitim sahası sayısının etkisi |
 
 ## Sınırlamalar

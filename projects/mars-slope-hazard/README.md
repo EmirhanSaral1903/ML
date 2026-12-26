@@ -63,6 +63,27 @@ For each site, 5 random start–goal pairs at least 2 km apart are connected wit
 - With probability costs, the learned map saves 5 hazardous cells per route compared with the slope map (95% CI 4 to 7). At the cautious threshold, routes planned on the learned map cross 10 fewer hazardous cells each than routes planned on the slope map (95% CI 7 to 14, resampling sites), with a similar detour.
 - The remaining distance to the HiRISE row is the cost of planning with 20 m data. Three out of four routes still cross at least one hazardous cell.
 
+### Can the probabilities be trusted?
+
+Route costs above use the predicted probability directly, so "80%" should mean that about 80% of such cells are hazardous. Two corrections fitted on the validation sites (Platt scaling and isotonic regression) were tested as well.
+
+| Method | Calibration error, pooled | Median per site | Worst site | Brier score per site |
+|---|---:|---:|---:|---:|
+| CTX slope turned into a probability | 0.005 | 0.045 | 0.30 | 0.079 |
+| **Boosted trees, uncorrected** | 0.007 | **0.035** | 0.29 | **0.068** |
+| Boosted trees + Platt | 0.008 | 0.042 | 0.31 | 0.070 |
+| Boosted trees + isotonic | 0.012 | 0.040 | 0.31 | 0.070 |
+| U-Net (seed 0) | 0.012 | 0.049 | 0.32 | 0.071 |
+
+Calibration error is the average gap between predicted probability and observed share over 10 probability bins. The Brier score is the mean squared error of the probability. Lower is better for both.
+
+- **Averaged over all sites, yes.** Cells to which the trees give 80–90% are hazardous 83% of the time.
+- **On a single new site, less so.** The predicted hazardous share is off by more than 5 percentage points on 13 of 48 sites. The worst site has 55% hazardous cells and the trees predict 26%. The CTX slope and the U-Net miss that site just as badly. The pooled curve hides this because errors of opposite sign cancel.
+- **The errors lean toward the average.** The 16 sites with the fewest hazards are overestimated by a median of 2.6 points, and the 16 with the most are underestimated by 2.7.
+- **Correcting on 6 validation sites makes things worse on average.** The Brier score rises by 0.0019 with Platt scaling (95% CI 0.0005 to 0.0034) and by 0.0018 with isotonic regression (0.0005 to 0.0032). About half of the sites do improve, but sites whose predicted share is off by more than 10 points go from 1 to 7. Six sites are too few to represent a new one, so the uncorrected probabilities stay in use.
+
+![Calibration](reports/calibration.png)
+
 ### The two terrain models are not aligned
 
 Before any learning, the HiRISE model had to be shifted by a **median of 250 m (up to 717 m)** to match CTX. The north–south part of the shift grows with latitude, by 8.4 m per degree (R² 0.55, Spearman 0.75).
@@ -105,6 +126,7 @@ for s in 0 1 2; do python src/run_cv.py --methods unet --seed $s --save-preds; d
 for s in 1 2; do python src/run_cv.py --methods hgb --seed $s --out runs/hgb_seeds; done   # seed check for the trees, not in the tables
 python src/report.py && python src/analysis.py
 for p in f1 r95 soft; do python src/traverse.py --point $p; done
+python src/calibration.py
 python src/learning_curve.py
 python src/run_cv.py --methods slope hgb --thr 25 --out runs/thr25
 ```
