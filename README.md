@@ -10,9 +10,9 @@ Every project follows the same rules: a simple classical baseline to beat, test 
 
 ## Projects
 
-![One input and one model output from each project](docs/overview.png)
+![One input and one model output from four projects](docs/overview.png)
 
-*One example per project. Flood and slope outputs are colored by comparison with the reference data; the terrain output shows the predicted class.*
+*One example from each of the first four projects. Flood and slope outputs are colored by comparison with the reference data; the terrain output shows the predicted class.*
 
 ### [Mars crater detection](projects/mars-crater-detection/)
 
@@ -30,6 +30,10 @@ Water segmentation on Sen1Floods11, with each of the 11 flood events held out in
 
 Predicts the steep slopes seen by HiRISE from 20 m CTX terrain models, at 48 sites tested in 5 folds. Boosted trees beat a tuned slope threshold on 47 of 48 sites (mean AP 0.78 against 0.72), and a small U-Net doesn't beat the trees. The two cameras' terrain models first had to be aligned by a median of 250 m. Also tests whether the better map gives safer rover routes.
 
+### [Hyperspectral target and anomaly detection](projects/hyperspectral-detection/)
+
+Endmember extraction (VCA, N-FINDR), linear unmixing, target detection (SMF, ACE, CEM) and RX anomaly detection written with NumPy, with readers for AVIRIS, EnMAP and CRISM data. The reported results are on a synthetic Cuprite scene. These are classical statistical detectors, not trained models. README in Turkish.
+
 ## Repository
 
 ```
@@ -43,7 +47,7 @@ ML/
 
 - **Data, model weights and raw outputs are not committed.** Each README explains how to get the data. Result tables and figures are under `reports/`.
 - **Each project has its own `requirements.txt`** and fixed random seeds. The exact versions that pass all tests are in [`docs/tested-versions.txt`](docs/tested-versions.txt).
-- **Every push runs all projects end to end on synthetic data** ([workflow](.github/workflows/tests.yml)). This checks that the code works. It doesn't reproduce the reported scores.
+- **Every push runs all projects on synthetic data** ([workflow](.github/workflows/tests.yml)). This checks that the code works. It doesn't reproduce the reported scores.
 - Notebook outputs are cleared before committing, and permanent code lives in `src/`.
 - API keys stay in `.env`, which is never committed.
 - Code and data from team projects (KIRAY, Rover) are not published here without explicit permission.
